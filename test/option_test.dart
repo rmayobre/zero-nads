@@ -34,7 +34,10 @@ void main() {
       });
 
       test('Option.run() propagates exceptions', () {
-        expect(() => Option<int>.run(() => throw Exception('boom')), throwsException);
+        expect(
+          () => Option<int>.run(() => throw Exception('boom')),
+          throwsException,
+        );
       });
     });
 

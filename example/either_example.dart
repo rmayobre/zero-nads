@@ -1,89 +1,91 @@
 import 'package:zero_nads/zero_nads.dart';
 
-// Validation returns Either<ValidUsername, String> where left = valid, right = error
+// Validation returns Either<String, ValidUsername> where left = error, right = valid
 Either<String, String> validateUsername(String name) {
-  if (name.isEmpty) return Either.right('Username cannot be empty');
-  if (name.length < 3) return Either.right('Username too short (min 3 chars)');
-  if (name.contains(' ')) return Either.right('Username cannot contain spaces');
-  return Either.left(name);
+  if (name.isEmpty) return Either.left('Username cannot be empty');
+  if (name.length < 3) return Either.left('Username too short (min 3 chars)');
+  if (name.contains(' ')) return Either.left('Username cannot contain spaces');
+  return Either.right(name);
 }
 
-Either<int, String> parseInt(String raw) {
+Either<String, int> parseInt(String raw) {
   final n = int.tryParse(raw);
-  return n != null ? Either.left(n) : Either.right('Not a number: $raw');
+  return n != null ? Either.right(n) : Either.left('Not a number: $raw');
 }
 
 void main() {
   // --- Construction ---
-  final left = Either<int, String>.left(42);
-  final right = Either<int, String>.right('error');
+  final left = Either<String, int>.left('error');
+  final right = Either<String, int>.right(42);
 
   print(left.isLeft); // true
   print(right.isRight); // true
 
   // --- Retrieval ---
-  print(left.left); // 42
-  print(right.right); // error
-  print(left.leftOrNull()); // 42
-  print(right.leftOrNull()); // null
-  print(right.rightOrDefault('fallback')); // error
-  print(left.rightOrDefault('fallback')); // fallback
+  print(left.left); // error
+  print(right.right); // 42
+  print(right.rightOrNull()); // 42
+  print(left.rightOrNull()); // null
+  print(left.leftOrDefault('fallback')); // error
+  print(right.leftOrDefault('fallback')); // fallback
 
   // --- Validation pattern ---
   final valid = validateUsername('alice');
   final tooShort = validateUsername('al');
   final empty = validateUsername('');
 
-  print(valid.leftOrNull()); // alice
-  print(tooShort.rightOrNull()); // Username too short (min 3 chars)
-  print(empty.rightOrNull()); // Username cannot be empty
+  print(valid.rightOrNull()); // alice
+  print(tooShort.leftOrNull()); // Username too short (min 3 chars)
+  print(empty.leftOrNull()); // Username cannot be empty
 
   // --- Fold ---
   final message = validateUsername('bob').fold(
-    left: (name) => 'Welcome, $name!',
-    right: (err) => 'Validation failed: $err',
+    left: (err) => 'Validation failed: $err',
+    right: (name) => 'Welcome, $name!',
   );
   print(message); // Welcome, bob!
 
   // --- Map (transforms the right side) ---
-  final length = parseInt('42').map((n) => n * 2);
-  print(length.leftOrNull()); // 84
+  final doubled = parseInt('42').map((n) => n * 2);
+  print(doubled.rightOrNull()); // 84
 
   final failed = parseInt('bad').map((n) => n * 2);
-  print(failed.rightOrNull()); // Not a number: bad
+  print(failed.leftOrNull()); // Not a number: bad
 
   // --- MapLeft / MapRight ---
   final uppercased = validateUsername(
     'alice',
-  ).mapLeft((name) => name.toUpperCase());
-  print(uppercased.leftOrNull()); // ALICE
+  ).mapRight((name) => name.toUpperCase());
+  print(uppercased.rightOrNull()); // ALICE
+
+  final labelled = validateUsername('al').mapLeft((err) => 'Error: $err');
+  print(labelled.leftOrNull()); // Error: Username too short (min 3 chars)
 
   // --- FlatMap (chain validations) ---
   Either<String, String> validateEmail(String email) {
-    if (!email.contains('@')) return Either.right('Invalid email: $email');
-    return Either.left(email);
+    if (!email.contains('@')) return Either.left('Invalid email: $email');
+    return Either.right(email);
   }
 
   final registration = validateUsername('alice').flatMap(
-    (name) =>
-        validateEmail('alice@example.com').mapLeft((email) => '$name:$email'),
+    (name) => validateEmail('alice@example.com').map((email) => '$name:$email'),
   );
-  print(registration.leftOrNull()); // alice:alice@example.com
+  print(registration.rightOrNull()); // alice:alice@example.com
 
   // --- Swap ---
-  final swapped = Either<int, String>.left(10).swap();
-  print(swapped.isRight); // true
-  print(swapped.right); // 10
+  final swapped = Either<String, int>.right(10).swap();
+  print(swapped.isLeft); // true
+  print(swapped.left); // 10
 
   // --- Convert to Option / Result ---
-  final opt = validateUsername('eve').leftOption();
+  final opt = validateUsername('eve').rightOption();
   print(opt.isSome); // true
 
-  final res = parseInt('123').leftResult();
+  final res = parseInt('123').rightResult();
   print(res.isSuccess); // true
 
   // --- Side effects ---
   validateUsername('carol')
-      .onLeft((name) => print('Accepted: $name')) // Accepted: carol
-      .onRight((err) => print('Rejected: $err'));
+      .onRight((name) => print('Accepted: $name')) // Accepted: carol
+      .onLeft((err) => print('Rejected: $err'));
 }

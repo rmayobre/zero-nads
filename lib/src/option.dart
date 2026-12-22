@@ -37,7 +37,7 @@ extension type const Option<T extends Object>(T? _value) {
 
   /// Returns the value if it exists, otherwise throws an error.
   ///
-  /// @throws T If the option is `None`.
+  /// @throws StateError If the option is `None`.
   @throws
   T getOrThrow() => checkNotNull(_value, () => 'Option<$T> was null.');
 
@@ -88,7 +88,7 @@ extension type const Option<T extends Object>(T? _value) {
   /// If the option is `Some`, the side effect is performed.
   ///
   /// @param f The side effect function to execute.
-  ///return this;
+  /// @return This same `Option`.
   @throws
   Option<T> tap(ValueCallable<T> f) {
     final val = _value;

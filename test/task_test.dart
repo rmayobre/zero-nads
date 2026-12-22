@@ -46,10 +46,9 @@ void main() {
 
     group('foldAsync', () {
       test('calls onSuccess when resolved', () async {
-        final r = await Task.of(5).foldAsync(
-          onSuccess: (v) => 'ok:$v',
-          onFailure: (_) => 'err',
-        );
+        final r = await Task.of(
+          5,
+        ).foldAsync(onSuccess: (v) => 'ok:$v', onFailure: (_) => 'err');
         expect(r, 'ok:5');
       });
 
@@ -65,8 +64,9 @@ void main() {
 
     group('recover', () {
       test('recovers from error with a value', () async {
-        final task = Task<int>(() async => throw Exception('boom'))
-            .recover((_) => 99);
+        final task = Task<int>(
+          () async => throw Exception('boom'),
+        ).recover((_) => 99);
         expect(await task.run(), 99);
       });
 
@@ -90,15 +90,17 @@ void main() {
     group('onFailure', () {
       test('calls side effect with error', () async {
         Object? captured;
-        final task = Task<int>(() async => throw Exception('boom'))
-            .onFailure((e) => captured = e);
+        final task = Task<int>(
+          () async => throw Exception('boom'),
+        ).onFailure((e) => captured = e);
         await expectLater(task.run(), throwsException);
         expect(captured, isNotNull);
       });
 
       test('rethrows the error after the side effect', () async {
-        final task = Task<int>(() async => throw Exception('boom'))
-            .onFailure((_) {});
+        final task = Task<int>(
+          () async => throw Exception('boom'),
+        ).onFailure((_) {});
         await expectLater(task.run(), throwsException);
       });
     });

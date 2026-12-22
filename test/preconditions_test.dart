@@ -15,11 +15,13 @@ void main() {
       test('uses custom message builder in thrown error', () {
         expect(
           () => check(false, () => 'custom message'),
-          throwsA(isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('custom message'),
-          )),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('custom message'),
+            ),
+          ),
         );
       });
     });
@@ -36,11 +38,13 @@ void main() {
       test('uses custom message builder in thrown error', () {
         expect(
           () => checkNotNull<int>(null, () => 'was null'),
-          throwsA(isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('was null'),
-          )),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('was null'),
+            ),
+          ),
         );
       });
     });
@@ -57,11 +61,13 @@ void main() {
       test('uses custom message builder in thrown error', () {
         expect(
           () => checkTypeOf<int>('hi', () => 'bad type'),
-          throwsA(isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('bad type'),
-          )),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('bad type'),
+            ),
+          ),
         );
       });
     });
@@ -74,11 +80,13 @@ void main() {
       test('includes the provided message', () {
         expect(
           () => error('my message'),
-          throwsA(isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('my message'),
-          )),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('my message'),
+            ),
+          ),
         );
       });
     });
@@ -95,11 +103,13 @@ void main() {
       test('uses custom message builder in thrown error', () {
         expect(
           () => require(false, () => 'bad input'),
-          throwsA(isA<ArgumentError>().having(
-            (e) => e.message,
-            'message',
-            contains('bad input'),
-          )),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.message,
+              'message',
+              contains('bad input'),
+            ),
+          ),
         );
       });
     });
@@ -133,11 +143,13 @@ void main() {
       test('uses custom message builder in thrown error', () {
         expect(
           () => requireTypeOf<int>('hi', () => 'wrong type'),
-          throwsA(isA<ArgumentError>().having(
-            (e) => e.message,
-            'message',
-            contains('wrong type'),
-          )),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.message,
+              'message',
+              contains('wrong type'),
+            ),
+          ),
         );
       });
     });
@@ -150,11 +162,13 @@ void main() {
       test('includes custom message when provided', () {
         expect(
           () => TODO('not yet done'),
-          throwsA(isA<UnimplementedError>().having(
-            (e) => e.message,
-            'message',
-            contains('not yet done'),
-          )),
+          throwsA(
+            isA<UnimplementedError>().having(
+              (e) => e.message,
+              'message',
+              contains('not yet done'),
+            ),
+          ),
         );
       });
     });

@@ -37,9 +37,10 @@ void main() {
 
     group('flatMap', () {
       test('expands each element into a flow and flattens', () async {
-        final flow = Flow.fromIterable([1, 2]).flatMap(
-          (x) => Flow.fromIterable([x, x * 10]),
-        );
+        final flow = Flow.fromIterable([
+          1,
+          2,
+        ]).flatMap((x) => Flow.fromIterable([x, x * 10]));
         expect(await flow.collect().toList(), [1, 10, 2, 20]);
       });
     });
@@ -52,15 +53,19 @@ void main() {
     });
 
     group('onEach', () {
-      test('calls side effect for each element and forwards unchanged', () async {
-        final seen = <int>[];
-        final result = await Flow.fromIterable([1, 2, 3])
-            .onEach(seen.add)
-            .collect()
-            .toList();
-        expect(seen, [1, 2, 3]);
-        expect(result, [1, 2, 3]);
-      });
+      test(
+        'calls side effect for each element and forwards unchanged',
+        () async {
+          final seen = <int>[];
+          final result = await Flow.fromIterable([
+            1,
+            2,
+            3,
+          ]).onEach(seen.add).collect().toList();
+          expect(seen, [1, 2, 3]);
+          expect(result, [1, 2, 3]);
+        },
+      );
     });
 
     group('recover', () {
@@ -145,7 +150,12 @@ void main() {
 
     group('fold', () {
       test('reduces all elements to a single value', () async {
-        final task = Flow.fromIterable([1, 2, 3, 4]).fold(0, (acc, x) => acc + x);
+        final task = Flow.fromIterable([
+          1,
+          2,
+          3,
+          4,
+        ]).fold(0, (acc, x) => acc + x);
         expect(await task.run(), 10);
       });
 

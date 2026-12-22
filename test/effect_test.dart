@@ -52,10 +52,12 @@ void main() {
 
       test('flatMap is lazy', () {
         bool executed = false;
-        final effect = Effect(() => 2).flatMap((x) => Effect(() {
-              executed = true;
-              return x + 1;
-            }));
+        final effect = Effect(() => 2).flatMap(
+          (x) => Effect(() {
+            executed = true;
+            return x + 1;
+          }),
+        );
         expect(executed, isFalse);
         effect.run();
         expect(executed, isTrue);
