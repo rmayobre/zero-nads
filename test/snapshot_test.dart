@@ -86,10 +86,7 @@ void main() {
 
       test('expands each update into a flow', () async {
         final s = Snapshot(1);
-        final flat = s.flatMap(
-          (x) => Flow.fromIterable([x * 10, x * 100]),
-          0,
-        );
+        final flat = s.flatMap((x) => Flow.fromIterable([x * 10, x * 100]), 0);
         final emitted = <int>[];
         flat.collect().listen(emitted.add);
         s.value = 2;

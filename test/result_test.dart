@@ -34,6 +34,31 @@ void main() {
       });
     });
 
+    group('runAsync', () {
+      test('wraps an asynchronous value in success', () async {
+        final r = await Result.runAsync(() async => 42);
+        expect(r.isSuccess, isTrue);
+        expect(r.getOrNull(), 42);
+      });
+
+      test('accepts a synchronous value', () async {
+        final r = await Result.runAsync(() => 42);
+        expect(r.getOrNull(), 42);
+      });
+
+      test('captures an asynchronous error as failure', () async {
+        final error = Exception('boom');
+        final r = await Result.runAsync<int>(() async => throw error);
+        expect(r.isFailure, isTrue);
+        expect(() => r.getOrThrow(), throwsA(same(error)));
+      });
+
+      test('captures a synchronous throw as failure', () async {
+        final r = await Result.runAsync<int>(() => throw Exception('boom'));
+        expect(r.isFailure, isTrue);
+      });
+    });
+
     group('getOrDefault', () {
       test('returns success value', () {
         expect(Result.success(5).getOrDefault(0), 5);
@@ -83,18 +108,16 @@ void main() {
 
     group('fold', () {
       test('calls onSuccess when success', () {
-        final result = Result.success(5).fold(
-          onSuccess: (v) => v * 2,
-          onFailure: (_) => 0,
-        );
+        final result = Result.success(
+          5,
+        ).fold(onSuccess: (v) => v * 2, onFailure: (_) => 0);
         expect(result, 10);
       });
 
       test('calls onFailure when failure', () {
-        final result = Result<int>.failure('err').fold(
-          onSuccess: (v) => v * 2,
-          onFailure: (_) => 42,
-        );
+        final result = Result<int>.failure(
+          'err',
+        ).fold(onSuccess: (v) => v * 2, onFailure: (_) => 42);
         expect(result, 42);
       });
     });
@@ -128,14 +151,18 @@ void main() {
       });
 
       test('captures exception thrown by f', () {
-        final r = Result.success(1).flatMap<int>((_) => throw Exception('boom'));
+        final r = Result.success(
+          1,
+        ).flatMap<int>((_) => throw Exception('boom'));
         expect(r.isFailure, isTrue);
       });
     });
 
     group('recoverWith', () {
       test('recovers failure with new Result', () {
-        final r = Result<int>.failure('err').recoverWith((_) => Result.success(99));
+        final r = Result<int>.failure(
+          'err',
+        ).recoverWith((_) => Result.success(99));
         expect(r.getOrNull(), 99);
       });
 
@@ -145,24 +172,28 @@ void main() {
       });
 
       test('captures exception thrown by f', () {
-        final r = Result<int>.failure('err')
-            .recoverWith((_) => throw Exception('x'));
+        final r = Result<int>.failure(
+          'err',
+        ).recoverWith((_) => throw Exception('x'));
         expect(r.isFailure, isTrue);
       });
     });
 
     group('mapFailure', () {
       test('transforms the failure error object', () {
-        final r = Result<int>.failure(Exception('original'))
-            .mapFailure((_) => Exception('transformed'));
+        final r = Result<int>.failure(
+          Exception('original'),
+        ).mapFailure((_) => Exception('transformed'));
         expect(r.isFailure, isTrue);
         expect(
           () => r.getOrThrow(),
-          throwsA(isA<Exception>().having(
-            (e) => e.toString(),
-            'message',
-            contains('transformed'),
-          )),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'message',
+              contains('transformed'),
+            ),
+          ),
         );
       });
 
@@ -172,8 +203,9 @@ void main() {
       });
 
       test('captures exception thrown by transform', () {
-        final r = Result<int>.failure('err')
-            .mapFailure((_) => throw Exception('x'));
+        final r = Result<int>.failure(
+          'err',
+        ).mapFailure((_) => throw Exception('x'));
         expect(r.isFailure, isTrue);
       });
     });
@@ -190,7 +222,9 @@ void main() {
       });
 
       test('captures exception thrown by transform', () {
-        final r = Result<int>.failure('err').recover((_) => throw Exception('x'));
+        final r = Result<int>.failure(
+          'err',
+        ).recover((_) => throw Exception('x'));
         expect(r.isFailure, isTrue);
       });
     });

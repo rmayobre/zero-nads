@@ -25,14 +25,14 @@ class UserProfile {
 }
 
 // ---------------------------------------------------------------------------
-// Validation layer — Either<ValidId, ErrorMessage>
+// Validation layer — Either<ErrorMessage, ValidId>
 // ---------------------------------------------------------------------------
 
-Either<int, String> validateUserId(String raw) {
+Either<String, int> validateUserId(String raw) {
   final n = int.tryParse(raw);
-  if (n == null) return Either.right('Id must be a number, got "$raw"');
-  if (n <= 0) return Either.right('Id must be positive, got $n');
-  return Either.left(n);
+  if (n == null) return Either.left('Id must be a number, got "$raw"');
+  if (n <= 0) return Either.left('Id must be positive, got $n');
+  return Either.right(n);
 }
 
 // ---------------------------------------------------------------------------
@@ -80,18 +80,18 @@ final appState = Snapshot('idle');
 /// Loads a user profile by raw string id. Returns a [Result] of the profile.
 ///
 /// Pipeline:
-///   validateUserId  →  `Either<int, String>`
+///   validateUserId  →  `Either<String, int>`
 ///   getCached       →  `Option<UserProfile>`   (fast path)
 ///   fetchProfile    →  `Task<UserProfile>`     (slow path)
 ///   Result          →  captures exceptions
 Future<Result<UserProfile>> loadUser(String rawId) async {
   // Step 1: validate input
   final idOrError = validateUserId(rawId);
-  if (idOrError.isRight) {
+  if (idOrError.isLeft) {
     appState.value = 'error';
-    return Result.failure(ArgumentError(idOrError.right));
+    return Result.failure(ArgumentError(idOrError.left));
   }
-  final id = idOrError.left;
+  final id = idOrError.right;
 
   // Step 2: fast path — check cache
   final cached = getCached(id);

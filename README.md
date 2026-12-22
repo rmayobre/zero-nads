@@ -1,6 +1,6 @@
 # Zero Nads
 
-A Dart 3.x functional programming library built on **extension types** — zero-cost wrappers that add monadic abstractions with no runtime overhead.
+A Dart 3.x functional programming library built on **extension types** — compile-time wrappers that add monadic abstractions without allocating a wrapper object.
 
 Provides `Option`, `Either`, `Result`, `Task`, `Flow`, `Effect`, and `Snapshot`, plus precondition helpers and stream/iterable/future extensions.
 
@@ -16,7 +16,7 @@ Provides `Option`, `Either`, `Result`, `Task`, `Flow`, `Effect`, and `Snapshot`,
 - **Preconditions** — `check`, `require`, `checkNotNull`, etc. for guard clauses
 - **Extensions** — `.flow()` on `Stream` and `Iterable`, `.task()` on `Future`, `.options()` on `Iterable<T?>`
 
-All types are extension types — they carry no runtime allocation beyond their wrapped value.
+All types are extension types, so the wrapper itself is never allocated. The value being wrapped still is: `Either` and `Result` hold a record, `Snapshot` holds a state object with a stream controller, and `Task`, `Flow`, and `Effect` hold a closure. `Option` holds the bare `T?`.
 
 ## Getting started
 
@@ -24,7 +24,7 @@ Add the package to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  zero_nads: ^1.0.0
+  zero_nads: ^0.1.1
 ```
 
 Then import:
@@ -207,7 +207,7 @@ final task   = parsed.asTask();   // Task<T>
 final task      = Task<int>(() async => await fetchSomething());
 final immediate = Task.of(100);  // resolves immediately with a constant
 
-// Wrap an existing Future in a Task
+// Wrap an existing Future in a Task (the Future itself is already running)
 final fromFuture = myFuture.task();
 
 // Transform (still lazy — nothing runs yet)
@@ -289,7 +289,7 @@ final sum = await sumTask.run();
 
 // Collect / iterate (subscribes now)
 final stream = flow.collect();
-await flow.forEach((n) => print(n));
+flow.forEach((n) => print(n)); // returns void, so it cannot be awaited
 
 // Convert to Snapshot (only for Flow<T> where T extends Object)
 final snapshot = flow.snapshot(0); // initial value = 0
@@ -357,7 +357,7 @@ final sumTask = counter.fold(0, (acc, n) => acc + n);
 final sum = await sumTask.run();
 
 // Iterate
-await counter.forEach((n) => print(n));
+counter.forEach((n) => print(n)); // returns void, so it cannot be awaited
 ```
 
 ---
@@ -415,7 +415,8 @@ final options = nullableList.options(); // Iterable<Option<T>>
 #### `Future<T>` extensions
 
 ```dart
-// Wrap a Future<T> in a lazy Task<T>
+// Wrap a Future<T> in a Task<T>. The Future is already running, so only the
+// steps chained onto the Task are deferred; use Task(() => ...) to defer the work.
 final task = myFuture.task();
 ```
 
@@ -440,7 +441,7 @@ Standalone examples for each type are in the [`example/`](example/) directory:
 
 ## Additional information
 
-- **Zero runtime cost** — all types are Dart 3 extension types; the wrapper itself has no heap allocation.
+- **Zero-cost wrappers** — all types are Dart 3 extension types; the wrapper itself has no heap allocation, though the record, closure, or state object it wraps does.
 - **No shared interface** — extension types cannot implement interfaces, so `Option`, `Either`, `Result`, `Task`, `Flow`, and `Effect` are self-contained. There is no common `Monad` supertype.
 - **Lazy by default for async** — `Task` and `Flow` do nothing until executed. This makes them composable without side effects.
 - **Error transparency** — `Result.getOrThrow()` re-throws the original exception with the original `StackTrace`, preserving full context.

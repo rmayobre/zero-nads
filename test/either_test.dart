@@ -79,7 +79,10 @@ void main() {
       });
 
       test('leftOrElse calls compute when right', () {
-        expect(Either<String, int>.right(1).leftOrElse(() => 'computed'), 'computed');
+        expect(
+          Either<String, int>.right(1).leftOrElse(() => 'computed'),
+          'computed',
+        );
       });
 
       test('rightOrElse returns value when right', () {
@@ -111,46 +114,48 @@ void main() {
 
     group('fold', () {
       test('calls left branch when left', () {
-        final result = Either<String, int>.left('err').fold(
-          left: (l) => 'L:$l',
-          right: (r) => 'R:$r',
-        );
+        final result = Either<String, int>.left(
+          'err',
+        ).fold(left: (l) => 'L:$l', right: (r) => 'R:$r');
         expect(result, 'L:err');
       });
 
       test('calls right branch when right', () {
-        final result = Either<String, int>.right(42).fold(
-          left: (l) => 'L:$l',
-          right: (r) => 'R:$r',
-        );
+        final result = Either<String, int>.right(
+          42,
+        ).fold(left: (l) => 'L:$l', right: (r) => 'R:$r');
         expect(result, 'R:42');
       });
     });
 
     group('flatMap', () {
       test('transforms right value', () {
-        final result = Either<String, int>.right(2)
-            .flatMap((r) => Either.right(r * 3));
+        final result = Either<String, int>.right(
+          2,
+        ).flatMap((r) => Either.right(r * 3));
         expect(result.right, 6);
       });
 
       test('propagates left unchanged', () {
-        final result = Either<String, int>.left('err')
-            .flatMap((r) => Either.right(r * 3));
+        final result = Either<String, int>.left(
+          'err',
+        ).flatMap((r) => Either.right(r * 3));
         expect(result.left, 'err');
       });
     });
 
     group('flatMapLeft', () {
       test('transforms left value', () {
-        final result = Either<String, int>.left('err')
-            .flatMapLeft((l) => Either.left('mapped:$l'));
+        final result = Either<String, int>.left(
+          'err',
+        ).flatMapLeft((l) => Either.left('mapped:$l'));
         expect(result.left, 'mapped:err');
       });
 
       test('propagates right unchanged', () {
-        final result = Either<String, int>.right(1)
-            .flatMapLeft((l) => Either<int, int>.left(0));
+        final result = Either<String, int>.right(
+          1,
+        ).flatMapLeft((l) => Either<int, int>.left(0));
         expect(result.right, 1);
       });
     });
@@ -169,14 +174,16 @@ void main() {
 
     group('mapLeft', () {
       test('transforms left value', () {
-        final result = Either<String, int>.left('err')
-            .mapLeft((l) => l.toUpperCase());
+        final result = Either<String, int>.left(
+          'err',
+        ).mapLeft((l) => l.toUpperCase());
         expect(result.left, 'ERR');
       });
 
       test('propagates right unchanged', () {
-        final result = Either<String, int>.right(1)
-            .mapLeft((l) => l.toUpperCase());
+        final result = Either<String, int>.right(
+          1,
+        ).mapLeft((l) => l.toUpperCase());
         expect(result.right, 1);
       });
     });
