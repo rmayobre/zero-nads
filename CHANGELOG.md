@@ -7,6 +7,8 @@
 - Setting `Snapshot.value` after the snapshot has closed still throws `StateError`, but no longer changes the value first.
 - `Task.foldAsync` no longer passes errors thrown by `onSuccess` to `onFailure`. They fail the returned `Future` instead.
 - `requireNotNull` throws `ArgumentError(message)` instead of `ArgumentError.notNull(message)`, which treated the message as a parameter name.
+- `Flow.recover` passes its callback only the error, like `Task.recover` and `Result.recover`, instead of an `(error, stackTrace)` record. To migrate, take the error directly. The stack trace is no longer available in the callback.
+- `options()` on `Iterable<T?>` no longer takes a type parameter, which had no effect. Calls that pass one, such as `.options<int>()`, need to drop it.
 - `NonNullFlowExtensions` is renamed to `FlowSnapshotExtensions`. This only matters if you name the extension explicitly.
 
 ### Added

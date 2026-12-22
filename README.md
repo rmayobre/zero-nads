@@ -284,8 +284,7 @@ final skip2  = flow.drop(2);
 final logged = flow.onEach((n) => print(n));
 
 // Recovery from stream errors
-final safe = flow.recover((record) {
-  final (error, stackTrace) = record;
+final safe = flow.recover((error) {
   print('error: $error');
   return -1; // fallback element
 });

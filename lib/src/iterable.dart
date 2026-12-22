@@ -13,7 +13,7 @@ extension IterableOptionTransformer<T extends Object> on Iterable<T?> {
   /// Lazily wraps each element in an [Option].
   ///
   /// `null` elements become [Option.nothing], so the length is preserved.
-  Iterable<Option<T>> options<R extends Object>() sync* {
+  Iterable<Option<T>> options() sync* {
     for (final element in this) {
       yield Option(element);
     }
