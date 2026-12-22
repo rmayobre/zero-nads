@@ -58,7 +58,7 @@ void require(bool condition, [String Function()? message]) {
 @inline
 T requireNotNull<T extends Object>(T? value, [String Function()? message]) {
   if (value != null) return value;
-  throw ArgumentError.notNull(message?.call() ?? nullCheckMsg);
+  throw ArgumentError(message?.call() ?? nullCheckMsg);
 }
 
 /// Returns [value] cast to [T] if it is an instance of [T], otherwise throws [ArgumentError].

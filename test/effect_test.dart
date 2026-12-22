@@ -81,5 +81,12 @@ void main() {
         expect(called, isTrue);
       });
     });
+
+    group('nesting', () {
+      test('maps to another wrapper type and to nullable values', () {
+        expect(Effect(() => 1).map(Option.new).run().getOrNull(), 1);
+        expect(Effect(() => 'x').map(int.tryParse).run(), isNull);
+      });
+    });
   });
 }

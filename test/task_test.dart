@@ -123,5 +123,70 @@ void main() {
         expect(await task.flatten().toList(), isEmpty);
       });
     });
+
+    group('foldAsync errors', () {
+      test('does not pass an error thrown by onSuccess to onFailure', () async {
+        var failures = 0;
+        await expectLater(
+          Task.of(1).foldAsync<int>(
+            onSuccess: (_) => throw StateError('bug'),
+            onFailure: (_) => ++failures,
+          ),
+          throwsStateError,
+        );
+        expect(failures, 0);
+      });
+
+      test('passes a synchronous throw to onFailure', () async {
+        final r = await Task<int>(
+          () => throw Exception('boom'),
+        ).foldAsync(onSuccess: (_) => 'ok', onFailure: (_) => 'err');
+        expect(r, 'err');
+      });
+    });
+
+    group('onFailure errors', () {
+      test('is called when the computation throws synchronously', () async {
+        Object? captured;
+        final task = Task<int>(
+          () => throw Exception('boom'),
+        ).onFailure((e) => captured = e);
+        await expectLater(task.run(), throwsException);
+        expect(captured, isException);
+      });
+
+      test('keeps the original stack trace', () async {
+        final trace = StackTrace.fromString('original');
+        final task = Task<int>(
+          () => Future.error('err', trace),
+        ).onFailure((_) {});
+        try {
+          await task.run();
+          fail('should throw');
+        } on String catch (_, stackTrace) {
+          expect(stackTrace.toString(), contains('original'));
+        }
+      });
+    });
+
+    group('nesting', () {
+      test('maps to other wrapper types', () async {
+        final result = await Task.of(1).map((x) => Result.success(x)).run();
+        expect(result.getOrThrow(), 1);
+        final option = await Task.of(1).map((x) => Option(x)).run();
+        expect(option.getOrNull(), 1);
+      });
+
+      test('maps to nullable and void results', () async {
+        expect(await Task.of('x').map(int.tryParse).run(), isNull);
+        var called = false;
+        await Task.of(1).map<void>((_) => called = true).run();
+        expect(called, isTrue);
+      });
+
+      test('zips with a nullable task', () async {
+        expect(await Task.of(1).zip(Task<int?>.of(null)).run(), (1, null));
+      });
+    });
   });
 }

@@ -17,6 +17,9 @@ void main() async {
     print(n); // 1 2 3 4 5
   }
 
+  // --- forEach (completes when the stream closes) ---
+  await fromIterable.forEach((n) => print('item: $n')); // item: 1 ... item: 5
+
   // --- Map ---
   final doubled = Flow.fromIterable([1, 2, 3]).map((x) => x * 2);
   print('doubled:');

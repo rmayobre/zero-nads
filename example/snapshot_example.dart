@@ -81,6 +81,15 @@ void main() async {
   await Future.delayed(Duration.zero);
   print('states: $states'); // [loading, success]
 
+  // --- Close (completes pending folds, closes derived snapshots) ---
+  final total = Snapshot(0);
+  final sum = total.fold(0, (acc, x) => acc + x).run();
+  total.value = 1;
+  total.value = 2;
+  await total.close();
+  print('sum: ${await sum}'); // 3
+  print('closed: ${total.isClosed}'); // true
+
   await subscription.cancel();
   await doubledSub.cancel();
   await evenSub.cancel();

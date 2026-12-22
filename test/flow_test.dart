@@ -181,7 +181,7 @@ void main() {
       });
     });
 
-    group('NonNullFlowExtensions.toSnapshot', () {
+    group('FlowSnapshotExtensions.snapshot', () {
       test('creates a Snapshot with the given initial value', () {
         final snapshot = Flow.fromIterable([1, 2, 3]).snapshot(0);
         expect(snapshot.value, 0);
@@ -191,6 +191,36 @@ void main() {
         final snapshot = Flow.fromIterable([1, 2, 3]).snapshot(0);
         await Future.delayed(const Duration(milliseconds: 10));
         expect(snapshot.value, 3);
+      });
+    });
+
+    group('forEach completion', () {
+      test('completes when the stream closes', () async {
+        final seen = <int>[];
+        await Flow.fromIterable([1, 2, 3]).forEach(seen.add);
+        expect(seen, [1, 2, 3]);
+      });
+
+      test('completes with a stream error', () async {
+        final flow = Flow<int>(() => Stream.error(StateError('boom')));
+        await expectLater(flow.forEach((_) {}), throwsStateError);
+      });
+
+      test('completes with an error thrown by process', () async {
+        final flow = Flow.fromIterable([1]);
+        await expectLater(
+          flow.forEach((_) => throw StateError('boom')),
+          throwsStateError,
+        );
+      });
+    });
+
+    group('nesting', () {
+      test('maps to another wrapper type', () async {
+        final options = await Flow.fromIterable([
+          1,
+        ]).map((x) => Option(x)).collect().toList();
+        expect(options.single.getOrNull(), 1);
       });
     });
   });

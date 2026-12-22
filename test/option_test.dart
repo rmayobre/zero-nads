@@ -188,5 +188,12 @@ void main() {
         expect(result, -1);
       });
     });
+
+    group('nesting', () {
+      test('maps to another wrapper type', () {
+        final o = Option(1).map((x) => Either<String, int>.right(x));
+        expect(o.getOrThrow().right, 1);
+      });
+    });
   });
 }

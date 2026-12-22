@@ -1,3 +1,26 @@
+## 0.2.0
+
+### Breaking changes
+
+- `Result.either()` now returns `Either<Object, T>`, with the failure on the left and the success on the right, matching the `Either` convention. To migrate, swap `left` and `right` on its result, or call `.swap()` to get the old layout.
+- `Snapshot`s derived with `map`, `filter`, `onEach`, `take`, and `drop` now update synchronously with their parent, so their `value` is never out of date. Their callbacks run during the assignment instead of in a later microtask. Streams still deliver events asynchronously.
+- Setting `Snapshot.value` after the snapshot has closed still throws `StateError`, but no longer changes the value first.
+- `Task.foldAsync` no longer passes errors thrown by `onSuccess` to `onFailure`. They fail the returned `Future` instead.
+- `requireNotNull` throws `ArgumentError(message)` instead of `ArgumentError.notNull(message)`, which treated the message as a parameter name.
+- `NonNullFlowExtensions` is renamed to `FlowSnapshotExtensions`. This only matters if you name the extension explicitly.
+
+### Added
+
+- `Snapshot.close()` and `Snapshot.isClosed`. Closing completes pending `fold` and `forEach` calls, cancels the source subscription, and closes derived snapshots.
+- The wrapper types can now be nested in each other, such as `Task<Result<T>>`, `Result<Option<T>>`, and `Snapshot<Option<T>>`. `Option` still cannot be held by another `Option` or by an `Either`.
+- `Result`, `Task`, `Flow`, `Effect`, and `Snapshot` accept nullable and `void` types. `Result.either()` and `Result.asOption()` still need a non-nullable success type.
+
+### Fixed
+
+- `Flow.forEach` and `Snapshot.forEach` return `Future<void>`, so they can be awaited and their errors caught.
+- `Task.onFailure` keeps the original stack trace, and its callback also runs when the computation throws synchronously.
+- `Result.mapFailure` keeps the original stack trace.
+
 ## 0.1.1
 
 - Code style and formatting fixes across `lib/` and `example/`.
