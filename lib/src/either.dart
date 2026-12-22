@@ -12,11 +12,13 @@ typedef _EitherData<L extends Object, R extends Object> = ({L? left, R? right});
 ///
 /// By convention [Left] represents the secondary (error) case and [Right] the
 /// primary (success) case, mirroring [Result]. Neither [L] nor [R] may be
-/// nullable — both must extend [Object].
+/// nullable — both must extend [Object]. [Option] is backed by a nullable value,
+/// so it cannot be used as [L] or [R] either.
 @eager
 extension type const Either<L extends Object, R extends Object>._(
   _EitherData<L, R> _data
-) {
+)
+    implements Object {
   /// Creates an [Either] holding a left value.
   const Either.left(L value) : this._((left: value, right: null));
 

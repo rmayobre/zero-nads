@@ -24,7 +24,7 @@ Add the package to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  zero_nads: ^0.1.1
+  zero_nads: ^0.2.0
 ```
 
 Then import:
@@ -190,7 +190,7 @@ parsed
   .onFailure((e) => print('error: $e'));
 
 // Convert
-final either = parsed.either();   // Either<T, Object>
+final either = parsed.either();   // Either<Object, T> (failure left, success right)
 final option = parsed.asOption(); // Option<T>
 final future = parsed.asFuture(); // Future<T>  (throws on failure)
 final task   = parsed.asTask();   // Task<T>
@@ -289,7 +289,7 @@ final sum = await sumTask.run();
 
 // Collect / iterate (subscribes now)
 final stream = flow.collect();
-flow.forEach((n) => print(n)); // returns void, so it cannot be awaited
+await flow.forEach((n) => print(n)); // completes when the stream closes
 
 // Convert to Snapshot (only for Flow<T> where T extends Object)
 final snapshot = flow.snapshot(0); // initial value = 0
@@ -352,13 +352,20 @@ final mapped = counter.flatMap((n) => Flow.fromIterable([n, n + 1]), 0);
 final first5 = counter.take(5);
 final skip2  = counter.drop(2);
 
-// Aggregate (resolves when the stream closes)
-final sumTask = counter.fold(0, (acc, n) => acc + n);
-final sum = await sumTask.run();
+// Aggregate (resolves when the snapshot closes)
+final sum = counter.fold(0, (acc, n) => acc + n).run();
 
 // Iterate
-counter.forEach((n) => print(n)); // returns void, so it cannot be awaited
+final done = counter.forEach((n) => print(n)); // completes when closed
+
+// Close when finished: stops the source, closes derived snapshots, and
+// completes pending fold and forEach calls. The last value stays readable.
+await counter.close();
+counter.isClosed; // true
+print(await sum);
 ```
+
+Derived snapshots update synchronously, so `doubled.value` is current as soon as `counter.value` changes. A snapshot with a source stream closes when that stream ends.
 
 ---
 
@@ -442,6 +449,7 @@ Standalone examples for each type are in the [`example/`](example/) directory:
 ## Additional information
 
 - **Zero-cost wrappers** — all types are Dart 3 extension types; the wrapper itself has no heap allocation, though the record, closure, or state object it wraps does.
+- **Nesting** — the types can hold each other, such as `Task<Result<T>>` or `Snapshot<Option<T>>`. The exception is `Option`, which is a bare `T?`, so it cannot be held by another `Option` or by an `Either`.
 - **No shared interface** — extension types cannot implement interfaces, so `Option`, `Either`, `Result`, `Task`, `Flow`, and `Effect` are self-contained. There is no common `Monad` supertype.
 - **Lazy by default for async** — `Task` and `Flow` do nothing until executed. This makes them composable without side effects.
 - **Error transparency** — `Result.getOrThrow()` re-throws the original exception with the original `StackTrace`, preserving full context.

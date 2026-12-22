@@ -5,7 +5,7 @@ import 'internal/typedefs.dart';
 /// An extension type representing a synchronous effectful computation.
 /// This describes a sequence of operations that need to be run by an external executor.
 @lazy
-extension type const Effect<T extends Object>(Calculation<T> _compute) {
+extension type const Effect<T>(Calculation<T> _compute) implements Object {
   /// Executes the synchronous computation to get the result.
   /// This method is synchronous in terms of the monad's execution, but the computation itself might involve blocking I/O if the caller handles it.
   ///
@@ -17,14 +17,14 @@ extension type const Effect<T extends Object>(Calculation<T> _compute) {
   ///
   /// @param f The transformation function to apply to the result.
   /// @return A new `Effect<R>` with the transformed result.
-  Effect<R> map<R extends Object>(Transformation<T, R> transform) =>
+  Effect<R> map<R>(Transformation<T, R> transform) =>
       Effect<R>(() => transform(_compute()));
 
   /// Flattens the `Effect` into a potentially nested `Effect`.
   ///
   /// @param f The function that transforms the result into another `Effect`.
   /// @return A new `Effect<R>`.
-  Effect<R> flatMap<R extends Object>(Transformation<T, Effect<R>> transform) =>
+  Effect<R> flatMap<R>(Transformation<T, Effect<R>> transform) =>
       Effect<R>(() => transform(_compute()).run());
 
   /// Applies a side effect to the result of the computation.

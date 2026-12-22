@@ -5,6 +5,9 @@ import 'preconditions.dart';
 
 /// An extension type representing a nullable value, either `Some(value)` or `None`.
 /// This is a zero-cost wrapper with no runtime overhead.
+///
+/// Because an `Option` is represented by the bare nullable value, it cannot be
+/// nested: an `Option<Option<T>>` could not tell `Some(None)` from `None`.
 @eager
 extension type const Option<T extends Object>(T? _value) {
   /// Creates an `Option` representing the absence of a value (`None`).

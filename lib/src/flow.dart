@@ -9,7 +9,8 @@ import 'task.dart';
 /// [Flow] handles a sequence of events asynchronously and lazily.
 /// It wraps a function that produces a Stream: [() -> Stream<S>].
 @lazy
-extension type const Flow<T>._(Calculation<Stream<T>> _compute) {
+extension type const Flow<T>._(Calculation<Stream<T>> _compute)
+    implements Object {
   /// Creates a Flow from a Stream factory.
   const Flow(Calculation<Stream<T>> compute) : this._(compute);
 
@@ -23,12 +24,12 @@ extension type const Flow<T>._(Calculation<Stream<T>> _compute) {
       Flow(() => Stream.fromIterable(iterable));
 
   /// Transforms each event emitted by the Flow.
-  Flow<R> map<R extends Object>(Transformation<T, R> transformer) {
+  Flow<R> map<R>(Transformation<T, R> transformer) {
     return Flow(() => _compute().map(transformer));
   }
 
   /// Projects each element of the Flow into a new Flow and flattens the result.
-  Flow<R> flatMap<R extends Object>(Transformation<T, Flow<R>> transformer) {
+  Flow<R> flatMap<R>(Transformation<T, Flow<R>> transformer) {
     return Flow(() => _compute().asyncExpand((s) => transformer(s).collect()));
   }
 
@@ -87,7 +88,7 @@ extension type const Flow<T>._(Calculation<Stream<T>> _compute) {
 
   /// Reduces all emitted elements into a single value using [combine], starting
   /// from [initial]. Returns a [Task] that resolves when the stream closes.
-  Task<R> fold<R extends Object>(R initial, Reducer<R, T> combine) {
+  Task<R> fold<R>(R initial, Reducer<R, T> combine) {
     return Task(() => _compute().fold(initial, combine));
   }
 
@@ -95,17 +96,21 @@ extension type const Flow<T>._(Calculation<Stream<T>> _compute) {
   @throws
   Stream<T> collect() => _compute();
 
-  /// Asynchronous iteration of the flow.
+  /// Calls [process] with each element as it is emitted.
+  ///
+  /// The returned [Future] completes when the stream closes. It completes with
+  /// an error, and iteration stops, if the stream emits an error or [process]
+  /// throws.
   @throws
-  void forEach(ValueCallable<T> process) async {
+  Future<void> forEach(ValueCallable<T> process) async {
     await for (final element in _compute()) {
       process(element);
     }
   }
 }
 
-/// Extensions on non-nullable [Flow] elements.
-extension NonNullFlowExtensions<T extends Object> on Flow<T> {
+/// Extensions on [Flow] for converting to a [Snapshot].
+extension FlowSnapshotExtensions<T> on Flow<T> {
   /// Converts this [Flow] into a [Snapshot] with the given [initial] value.
   ///
   /// The [Snapshot] holds the latest emitted value and broadcasts subsequent

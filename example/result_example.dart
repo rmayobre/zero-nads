@@ -86,5 +86,5 @@ void main() {
   print(opt.isSome); // true
 
   final either = lookupUser(1).either();
-  print(either.isLeft); // true (success → left by convention)
+  print(either.isRight); // true (success → right by convention)
 }

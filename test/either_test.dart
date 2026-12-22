@@ -279,5 +279,12 @@ void main() {
         expect(captured, isNull);
       });
     });
+
+    group('nesting', () {
+      test('holds another wrapper type', () {
+        final e = Either<String, Result<int>>.right(Result.success(1));
+        expect(e.right.getOrThrow(), 1);
+      });
+    });
   });
 }

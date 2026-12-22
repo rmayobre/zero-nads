@@ -7,7 +7,7 @@ import 'internal/typedefs.dart';
 import 'option.dart';
 import 'task.dart';
 
-typedef _ResultData<T extends Object> = ({
+typedef _ResultData<T> = ({
   T? success,
   Object? failure,
   StackTrace? stackTrace,
@@ -17,10 +17,10 @@ typedef _ResultData<T extends Object> = ({
 /// of type [T] or fail with an error object and an optional [StackTrace].
 ///
 /// Construct via [Result.success], [Result.failure], or the catching factory
-/// [Result.run]. The type parameter [T] must extend [Object] — success values
-/// are never `null`.
+/// [Result.run]. Success values may be `null`, so prefer [isSuccess] over a
+/// `null` check on [getOrNull] when [T] is nullable.
 @eager
-extension type const Result<T extends Object>._(_ResultData<T> _data) {
+extension type const Result<T>._(_ResultData<T> _data) implements Object {
   /// Creates a failed [Result] wrapping [error] and an optional [stackTrace].
   const Result.failure(Object error, [StackTrace? stackTrace])
     : this._((success: null, failure: error, stackTrace: stackTrace));
@@ -45,9 +45,7 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
   ///
   /// If [compute] throws, the error and current stack trace are captured in a
   /// [Result.failure] instead of propagating.
-  static Future<Result<T>> runAsync<T extends Object>(
-    Calculation<FutureOr<T>> compute,
-  ) async {
+  static Future<Result<T>> runAsync<T>(Calculation<FutureOr<T>> compute) async {
     try {
       return Result.success(await compute());
     } catch (error, stacktrace) {
@@ -66,11 +64,12 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
   bool get isFailure => _data.failure != null;
 
   /// Returns the success value, or [def] if this is a failure.
-  T getOrDefault(T def) => _data.success ?? def;
+  T getOrDefault(T def) => isSuccess ? _data.success as T : def;
 
   /// Returns the success value, or the result of [compute] if this is a failure.
   @throws
-  T getOrElse(Calculation<T> compute) => _data.success ?? compute();
+  T getOrElse(Calculation<T> compute) =>
+      isSuccess ? _data.success as T : compute();
 
   /// Returns the success value, or `null` if this is a failure.
   T? getOrNull() => _data.success;
@@ -86,7 +85,7 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
       }
       throw _data.failure!;
     }
-    return _data.success!;
+    return _data.success as T;
   }
 
   //
@@ -95,7 +94,7 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
 
   /// Reduces this [Result] to a single value by applying [onSuccess] or [onFailure].
   @throws
-  R fold<R extends Object>({
+  R fold<R>({
     required Transformation<T, R> onSuccess,
     required Transformation<Object, R> onFailure,
   }) {
@@ -110,7 +109,7 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
   ///
   /// If [transform] throws, the error is captured as a new failure. Failures
   /// are forwarded unchanged.
-  Result<R> map<R extends Object>(Transformation<T, R> transform) {
+  Result<R> map<R>(Transformation<T, R> transform) {
     try {
       if (isSuccess) {
         return Result.success(transform(getOrThrow()));
@@ -125,7 +124,7 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
   /// Applies [f] to the success value and returns the resulting [Result].
   ///
   /// Failures are forwarded unchanged; exceptions thrown by [f] are captured.
-  Result<R> flatMap<R extends Object>(Transformation<T, Result<R>> f) {
+  Result<R> flatMap<R>(Transformation<T, Result<R>> f) {
     try {
       if (isSuccess) return f(getOrThrow());
       return Result.failure(_data.failure!, _data.stackTrace);
@@ -148,10 +147,14 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
 
   /// Transforms the failure error object using [transform], leaving successes unchanged.
   ///
+  /// The original stack trace is kept, so it still points at the first failure.
+  ///
   /// Exceptions thrown by [transform] are captured as a new failure.
   Result<T> mapFailure(Transformation<Object, Object> transform) {
     try {
-      if (isFailure) return Result.failure(transform(_data.failure!));
+      if (isFailure) {
+        return Result.failure(transform(_data.failure!), _data.stackTrace);
+      }
     } catch (error, stacktrace) {
       return Result.failure(error, stacktrace);
     }
@@ -169,21 +172,6 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
     }
     return this;
   }
-
-  /// Converts this [Result] into an [Either], with success mapped to [Left]
-  /// and failure mapped to [Right].
-  Either<T, Object> either() {
-    try {
-      final value = _data.success;
-      if (value is T) return Either.left(value);
-      return Either.right(_data.failure!);
-    } catch (error) {
-      return Either.right(error);
-    }
-  }
-
-  /// Converts this [Result] into an [Option], discarding any failure information.
-  Option<T> asOption() => Option.run(getOrNull);
 
   /// Returns a [Future] that completes with the success value or rethrows the failure.
   Future<T> asFuture() async => getOrThrow();
@@ -209,4 +197,15 @@ extension type const Result<T extends Object>._(_ResultData<T> _data) {
     if (isFailure) call(_data.failure!);
     return this;
   }
+}
+
+/// Conversions for a [Result] whose success value is never `null`.
+extension NonNullResultExtensions<T extends Object> on Result<T> {
+  /// Converts this [Result] into an [Either], with failure mapped to the left
+  /// and success mapped to the right.
+  Either<Object, T> either() =>
+      isSuccess ? Either.right(getOrThrow()) : Either.left(_data.failure!);
+
+  /// Converts this [Result] into an [Option], discarding any failure information.
+  Option<T> asOption() => Option.run(getOrNull);
 }

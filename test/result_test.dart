@@ -230,15 +230,22 @@ void main() {
     });
 
     group('either', () {
-      test('success maps to left', () {
+      test('success maps to right', () {
         final e = Result.success(5).either();
-        expect(e.isLeft, isTrue);
-        expect(e.left, 5);
+        expect(e.isRight, isTrue);
+        expect(e.right, 5);
       });
 
-      test('failure maps to right', () {
+      test('failure maps to left', () {
         final e = Result<int>.failure('err').either();
-        expect(e.isRight, isTrue);
+        expect(e.isLeft, isTrue);
+        expect(e.left, 'err');
+      });
+
+      test('works with the right-biased Either members', () {
+        final e = Result.success(5).either();
+        expect(e.map((x) => x * 2).right, 10);
+        expect(e.rightResult().isSuccess, isTrue);
       });
     });
 
@@ -310,6 +317,37 @@ void main() {
         Object? captured;
         Result.success(5).onFailure((e) => captured = e);
         expect(captured, isNull);
+      });
+    });
+
+    group('mapFailure stack trace', () {
+      test('keeps the original stack trace', () {
+        final trace = StackTrace.fromString('original');
+        final r = Result<int>.failure('err', trace).mapFailure((_) => 'mapped');
+        try {
+          r.getOrThrow();
+          fail('should throw');
+        } on String catch (error, stackTrace) {
+          expect(error, 'mapped');
+          expect(stackTrace.toString(), contains('original'));
+        }
+      });
+    });
+
+    group('nesting and nullable values', () {
+      test('holds an Option', () {
+        final r = Result.success(Option(1));
+        expect(r.getOrThrow().getOrNull(), 1);
+      });
+
+      test('treats a null success as a success', () {
+        final r = Result<int?>.success(null);
+        expect(r.isSuccess, isTrue);
+        expect(r.getOrThrow(), isNull);
+        expect(r.getOrDefault(1), isNull);
+        expect(r.getOrElse(() => 1), isNull);
+        expect(r.map((x) => x == null).getOrThrow(), isTrue);
+        expect(r.fold(onSuccess: (x) => x, onFailure: (_) => 1), isNull);
       });
     });
   });

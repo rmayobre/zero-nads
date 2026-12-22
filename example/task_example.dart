@@ -27,6 +27,12 @@ void main() async {
   final upper = fetchUser(1).map((name) => name.toUpperCase());
   print(await upper.run()); // ALICE
 
+  // --- Nesting (capture the outcome of a Task in a Result) ---
+  final captured = fetchUser(
+    99,
+  ).map((name) => Result.success(name)).recover((e) => Result.failure(e));
+  print((await captured.run()).isFailure); // true
+
   // --- FlatMap (chain async operations) ---
   final withPermissions = fetchUser(1).flatMap(
     (name) =>

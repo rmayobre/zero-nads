@@ -125,8 +125,14 @@ void main() {
 
       test('accepts a custom message builder', () {
         expect(
-          () => requireNotNull<int>(null, () => 'param_name'),
-          throwsArgumentError,
+          () => requireNotNull<int>(null, () => 'name must be provided'),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.toString(),
+              'toString()',
+              'Invalid argument(s): name must be provided',
+            ),
+          ),
         );
       });
     });
