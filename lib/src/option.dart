@@ -1,7 +1,9 @@
+import 'either.dart';
 import 'internal/eager.dart';
 import 'internal/throws.dart';
 import 'internal/typedefs.dart';
 import 'preconditions.dart';
+import 'result.dart';
 
 /// An extension type representing a nullable value, either `Some(value)` or `None`.
 /// This is a zero-cost wrapper with no runtime overhead.
@@ -119,6 +121,28 @@ extension type const Option<T extends Object>(T? _value) {
     return val == null ? [] : [val];
   }
 
+  /// Converts the `Option` into a [Result]. A `Some` becomes a success; a `None` becomes a failure.
+  ///
+  /// @param onNone Supplies the failure's error. Only called if the option is `None`.
+  /// @return A `Result<T>` containing the value if `Some`, or the supplied error if `None`.
+  /// @throws Whatever [onNone] throws.
+  @throws
+  Result<T> asResult(Calculation<Object> onNone) {
+    final val = _value;
+    return val == null ? Result.failure(onNone()) : Result.success(val);
+  }
+
+  /// Converts the `Option` into an [Either]. A `Some` goes on the right; a `None` goes on the left.
+  ///
+  /// @param onNone Supplies the left value. Only called if the option is `None`.
+  /// @return An `Either<L, T>` containing the value if `Some`, or the supplied left value if `None`.
+  /// @throws Whatever [onNone] throws.
+  @throws
+  Either<L, T> either<L extends Object>(Calculation<L> onNone) {
+    final val = _value;
+    return val == null ? Either.left(onNone()) : Either.right(val);
+  }
+
   /// Performs a fold operation over the `Option`.
   ///
   /// @param onNone The function to call if the option is `None`.
@@ -129,4 +153,14 @@ extension type const Option<T extends Object>(T? _value) {
     final val = _value;
     return val == null ? onNone() : onSome(val);
   }
+}
+
+/// Extensions on a single nullable value.
+extension NullableExtensions<T extends Object> on T? {
+  /// Wraps this value in an [Option], which is `None` if the value is `null`.
+  ///
+  /// Put parentheses around a `?.` chain. `(user?.email).option()` is an
+  /// `Option<String>`, but `user?.email.option()` skips this call when `user`
+  /// is `null`, so its type is `Option<String>?`.
+  Option<T> option() => Option(this);
 }

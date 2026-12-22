@@ -1,6 +1,7 @@
 import 'internal/lazy.dart';
 import 'internal/throws.dart';
 import 'internal/typedefs.dart';
+import 'result.dart';
 
 /// A lazy, deferred asynchronous computation that produces a value of type [T].
 ///
@@ -52,6 +53,27 @@ extension type Task<T>(Calculation<Future<T>> _compute) implements Object {
       }
     });
   }
+
+  /// Returns a new [Task] that runs the [Task] returned by [transform] if this
+  /// one fails.
+  ///
+  /// If [transform] throws, or the [Task] it returns fails, that error replaces
+  /// the original one.
+  Task<T> recoverWith(Transformation<Object, Task<T>> transform) {
+    return Task(() async {
+      try {
+        return await _compute();
+      } catch (error) {
+        return await transform(error).run();
+      }
+    });
+  }
+
+  /// Returns a new [Task] that captures the outcome in a [Result].
+  ///
+  /// Running it never fails: a thrown error becomes a failure that keeps its
+  /// stack trace.
+  Task<Result<T>> attempt() => Task(() => Result.runAsync(_compute));
 
   /// Calls [f] with the resolved value as a side effect, then forwards the value.
   Task<T> onSuccess(ValueCallable<T> f) {

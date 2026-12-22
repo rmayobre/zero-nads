@@ -350,5 +350,42 @@ void main() {
         expect(r.fold(onSuccess: (x) => x, onFailure: (_) => 1), isNull);
       });
     });
+
+    group('zip', () {
+      test('combines two successes', () {
+        final zipped = Result.success(1).zip(Result.success('a'));
+        expect(zipped.getOrThrow(), (1, 'a'));
+      });
+
+      test('forwards the failure when either side fails', () {
+        final ok = Result.success(1);
+        final bad = Result<int>.failure('bad');
+        expect(ok.zip(bad).getOrThrow, throwsA('bad'));
+        expect(bad.zip(ok).getOrThrow, throwsA('bad'));
+      });
+
+      test('forwards the first failure when both fail', () {
+        final zipped = Result<int>.failure(
+          'first',
+        ).zip(Result<int>.failure('second'));
+        expect(zipped.getOrThrow, throwsA('first'));
+      });
+
+      test('keeps the stack trace of the failure', () {
+        final trace = StackTrace.fromString('original');
+        final zipped = Result.success(1).zip(Result<int>.failure('bad', trace));
+        try {
+          zipped.getOrThrow();
+          fail('should throw');
+        } on String catch (_, stackTrace) {
+          expect(stackTrace.toString(), contains('original'));
+        }
+      });
+
+      test('treats null as a success value', () {
+        final zipped = Result<int?>.success(null).zip(Result.success(1));
+        expect(zipped.getOrThrow(), (null, 1));
+      });
+    });
   });
 }

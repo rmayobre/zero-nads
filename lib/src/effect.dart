@@ -1,6 +1,7 @@
 import 'internal/lazy.dart';
 import 'internal/throws.dart';
 import 'internal/typedefs.dart';
+import 'result.dart';
 
 /// An extension type representing a synchronous effectful computation.
 /// This describes a sequence of operations that need to be run by an external executor.
@@ -36,4 +37,10 @@ extension type const Effect<T>(Calculation<T> _compute) implements Object {
     sideEffect(result);
     return result;
   });
+
+  /// Captures the outcome of the computation in a [Result].
+  /// Running the new `Effect` never throws: a thrown error becomes a failure that keeps its stack trace.
+  ///
+  /// @return A new `Effect<Result<T>>`.
+  Effect<Result<T>> attempt() => Effect(() => Result.run(_compute));
 }

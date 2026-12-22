@@ -88,5 +88,23 @@ void main() {
         expect(Effect(() => 'x').map(int.tryParse).run(), isNull);
       });
     });
+
+    group('attempt', () {
+      test('is lazy and captures a value', () {
+        var ran = false;
+        final effect = Effect(() {
+          ran = true;
+          return 1;
+        }).attempt();
+        expect(ran, isFalse);
+        expect(effect.run().getOrThrow(), 1);
+        expect(ran, isTrue);
+      });
+
+      test('captures a thrown error', () {
+        final result = Effect<int>(() => throw 'bad').attempt().run();
+        expect(result.getOrThrow, throwsA('bad'));
+      });
+    });
   });
 }

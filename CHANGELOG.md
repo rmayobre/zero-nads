@@ -12,6 +12,11 @@
 ### Added
 
 - `Snapshot.close()` and `Snapshot.isClosed`. Closing completes pending `fold` and `forEach` calls, cancels the source subscription, and closes derived snapshots.
+- `option()` on any nullable value, and `Option.asResult` and `Option.either`, which convert an `Option` using a fallback for `None`.
+- `Future.result()`, `Task.attempt()`, and `Effect.attempt()`, which capture a thrown error in a `Result`.
+- `Task.recoverWith`, which runs another `Task` when the first one fails.
+- `Result.zip`, which combines two successes into a record.
+- `sequence()` and `partition()` on `Iterable<Result<T>>`, and `somes()` on `Iterable<Option<T>>`.
 - The wrapper types can now be nested in each other, such as `Task<Result<T>>`, `Result<Option<T>>`, and `Snapshot<Option<T>>`. `Option` still cannot be held by another `Option` or by an `Either`.
 - `Result`, `Task`, `Flow`, `Effect`, and `Snapshot` accept nullable and `void` types. `Result.either()` and `Result.asOption()` still need a non-nullable success type.
 

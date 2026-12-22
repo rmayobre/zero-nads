@@ -76,6 +76,19 @@ void main() {
   final remapped = lookupUser(99).mapFailure((_) => Exception('not found'));
   print(remapped.isFailure); // true
 
+  // --- Zip ---
+  final pair = lookupUser(1).zip(parseAge('25'));
+  print(pair.getOrNull()); // (Alice, 25)
+
+  // --- Sequence (all or nothing) ---
+  print([1, 2].map(lookupUser).sequence().getOrNull()); // [Alice, Bob]
+  print([1, 99].map(lookupUser).sequence().isFailure); // true
+
+  // --- Partition (keep both sides) ---
+  final (:successes, :failures) = [1, 99, 2].map(lookupUser).partition();
+  print(successes); // [Alice, Bob]
+  print(failures); // [User 99 not found]
+
   // --- Side Effects ---
   lookupUser(1)
       .onSuccess((name) => print('Success: $name')) // Success: Alice

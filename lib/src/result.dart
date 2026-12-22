@@ -173,6 +173,18 @@ extension type const Result<T>._(_ResultData<T> _data) implements Object {
     return this;
   }
 
+  /// Combines this [Result] with [other], returning both success values as a tuple.
+  ///
+  /// If either is a failure, that failure is forwarded unchanged. If both are,
+  /// this one is forwarded.
+  Result<(T, R)> zip<R>(Result<R> other) {
+    if (isFailure) return Result.failure(_data.failure!, _data.stackTrace);
+    if (other.isFailure) {
+      return Result.failure(other._data.failure!, other._data.stackTrace);
+    }
+    return Result.success((_data.success as T, other._data.success as R));
+  }
+
   /// Returns a [Future] that completes with the success value or rethrows the failure.
   Future<T> asFuture() async => getOrThrow();
 
