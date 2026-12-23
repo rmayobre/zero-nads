@@ -188,5 +188,52 @@ void main() {
         expect(await Task.of(1).zip(Task<int?>.of(null)).run(), (1, null));
       });
     });
+
+    group('recoverWith', () {
+      test('does not call the fallback when the task succeeds', () async {
+        final task = Task.of(
+          1,
+        ).recoverWith((_) => fail('should not be called'));
+        expect(await task.run(), 1);
+      });
+
+      test('runs the fallback task with the error', () async {
+        Object? captured;
+        final task = Task<int>(() => throw 'bad').recoverWith((error) {
+          captured = error;
+          return Task.of(2);
+        });
+        expect(captured, isNull);
+        expect(await task.run(), 2);
+        expect(captured, 'bad');
+      });
+
+      test('fails with the error of the fallback', () async {
+        final task = Task<int>(
+          () async => throw 'first',
+        ).recoverWith((_) => Task(() async => throw 'second'));
+        await expectLater(task.run(), throwsA('second'));
+      });
+    });
+
+    group('attempt', () {
+      test('is lazy and captures a value', () async {
+        var ran = false;
+        final task = Task(() async {
+          ran = true;
+          return 1;
+        }).attempt();
+        expect(ran, isFalse);
+        expect((await task.run()).getOrThrow(), 1);
+        expect(ran, isTrue);
+      });
+
+      test('captures asynchronous and synchronous errors', () async {
+        final later = await Task<int>(() async => throw 'bad').attempt().run();
+        final now = await Task<int>(() => throw 'bad').attempt().run();
+        expect(later.getOrThrow, throwsA('bad'));
+        expect(now.getOrThrow, throwsA('bad'));
+      });
+    });
   });
 }

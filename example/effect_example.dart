@@ -51,4 +51,8 @@ void main() {
   // --- Transforming a parsed config ---
   final Effect<int> port = readEnv('PORT', '8080').map(int.parse);
   print(port.run()); // 8080
+
+  // --- Attempt (capture a thrown error in a Result) ---
+  final badPort = readEnv('PORT', 'abc').map(int.parse).attempt();
+  print(badPort.run().isFailure); // true
 }

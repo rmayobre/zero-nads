@@ -195,5 +195,50 @@ void main() {
         expect(o.getOrThrow().right, 1);
       });
     });
+
+    group('asResult', () {
+      test('is a success when Some, without calling onNone', () {
+        final result = Option(1).asResult(() => fail('should not be called'));
+        expect(result.getOrThrow(), 1);
+      });
+
+      test('is a failure with the supplied error when None', () {
+        final result = Option<int>(null).asResult(() => 'missing');
+        expect(result.isFailure, isTrue);
+        expect(result.getOrThrow, throwsA('missing'));
+      });
+    });
+
+    group('either', () {
+      test('is right when Some, without calling onNone', () {
+        final either = Option(
+          1,
+        ).either<String>(() => fail('should not be called'));
+        expect(either.right, 1);
+      });
+
+      test('is left with the supplied value when None', () {
+        final either = Option<int>(null).either(() => 'missing');
+        expect(either.isLeft, isTrue);
+        expect(either.left, 'missing');
+      });
+    });
+  });
+
+  group('NullableExtensions', () {
+    group('option', () {
+      test('wraps a value in Some and null in None', () {
+        final String? present = int.tryParse('1')?.toString();
+        final String? absent = int.tryParse('x')?.toString();
+        expect(present.option().getOrNull(), '1');
+        expect(absent.option().isNone, isTrue);
+      });
+
+      test('wraps the result of a parenthesised ?. chain', () {
+        final int? number = int.tryParse('x');
+        final Option<String> option = (number?.toString()).option();
+        expect(option.isNone, isTrue);
+      });
+    });
   });
 }

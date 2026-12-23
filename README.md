@@ -14,7 +14,7 @@ Provides `Option`, `Either`, `Result`, `Task`, `Flow`, `Effect`, and `Snapshot`,
 - **`Effect<T>`** — lazy synchronous computation
 - **`Snapshot<T>`** — reactive mutable state backed by a broadcast `Stream`
 - **Preconditions** — `check`, `require`, `checkNotNull`, etc. for guard clauses
-- **Extensions** — `.flow()` on `Stream` and `Iterable`, `.task()` on `Future`, `.options()` on `Iterable<T?>`
+- **Extensions** — `.flow()` on `Stream` and `Iterable`, `.task()` and `.result()` on `Future`, `.option()` on `T?`, and helpers for iterables of nullable, `Option`, and `Result` values
 
 All types are extension types, so the wrapper itself is never allocated. The value being wrapped still is: `Either` and `Result` hold a record, `Snapshot` holds a state object with a stream controller, and `Task`, `Flow`, and `Effect` hold a closure. `Option` holds the bare `T?`.
 
@@ -44,6 +44,7 @@ import 'package:zero_nads/zero_nads.dart';
 final name    = Option<String>('Alice');     // Some
 final empty   = Option<String>(null);        // None
 final nothing = Option<String>.nothing();   // None (explicit)
+final email   = (user?.email).option();     // from any nullable value
 
 // Run a computation that might return null
 final parsed = Option.run(() => int.tryParse(input));
@@ -77,7 +78,9 @@ parsed.tap((n) => print('value is $n'));
 final pair = Option('hello').zip(Option(42)); // Some(('hello', 42))
 
 // Convert
-final list = parsed.toList(); // [value] or []
+final list   = parsed.toList();                        // [value] or []
+final result = parsed.asResult(() => 'not a number');  // Result<int>, failure if None
+final either = parsed.either(() => 'not a number');    // Either<String, int>, left if None
 ```
 
 ---
@@ -178,6 +181,9 @@ final recovered     = parsed.recover((error) => 0);
 final recoveredWith = parsed.recoverWith((error) => Result.success(-1));
 final mappedError   = parsed.mapFailure((e) => MyError('wrapped: $e'));
 
+// Zip two Results into a record — the first failure wins
+final pair = Result.success('hello').zip(Result.success(42)); // success(('hello', 42))
+
 // Fold both branches
 final label = parsed.fold(
   onSuccess: (n) => 'got $n',
@@ -215,7 +221,11 @@ final doubled = task.map((n) => n * 2);
 final chained = task.flatMap((n) => Task(() async => n + 1));
 
 // Recovery
-final safe = task.recover((error) => -1);
+final safe     = task.recover((error) => -1);
+final fallback = task.recoverWith((error) => Task(() => loadFromCache()));
+
+// Capture the outcome in a Result instead of throwing (still lazy)
+final Task<Result<int>> attempted = task.attempt();
 
 // Side effects (still lazy)
 final logged = task
@@ -274,8 +284,7 @@ final skip2  = flow.drop(2);
 final logged = flow.onEach((n) => print(n));
 
 // Recovery from stream errors
-final safe = flow.recover((record) {
-  final (error, stackTrace) = record;
+final safe = flow.recover((error) {
   print('error: $error');
   return -1; // fallback element
 });
@@ -314,6 +323,9 @@ final logged = effect.onEach((s) => print('result: $s'));
 
 // Execute
 final value = effect.run(); // runs now, may throw
+
+// Capture a thrown error in a Result
+final result = effect.attempt().run(); // Result<String>
 ```
 
 ---
@@ -419,12 +431,43 @@ final flow = myList.flow();
 final options = nullableList.options(); // Iterable<Option<T>>
 ```
 
+#### `Iterable<Option<T>>` extensions
+
+```dart
+// Keep only the values that are present
+final values = options.somes(); // Iterable<T>
+```
+
+#### `Iterable<Result<T>>` extensions
+
+```dart
+// All or nothing: a success holding every value, or the first failure
+final all = results.sequence(); // Result<List<T>>
+
+// Keep both sides
+final (:successes, :failures) = results.partition(); // List<T>, List<Object>
+```
+
+#### `T?` extensions
+
+```dart
+// Wrap a nullable value in an Option<T>
+final option = maybeName.option();
+
+// Put parentheses around a ?. chain. Without them, the call is skipped when
+// user is null, and the type is Option<String>?
+final email = (user?.email).option();
+```
+
 #### `Future<T>` extensions
 
 ```dart
 // Wrap a Future<T> in a Task<T>. The Future is already running, so only the
 // steps chained onto the Task are deferred; use Task(() => ...) to defer the work.
 final task = myFuture.task();
+
+// Capture the outcome in a Result instead of throwing
+final result = await myFuture.result(); // Result<T>
 ```
 
 ---

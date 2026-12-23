@@ -78,8 +78,7 @@ void main() async {
         yield 1;
         yield 2;
         throw Exception('something broke');
-      }).recover((pair) {
-        final (error, _) = pair;
+      }).recover((error) {
         print('recovered from: $error');
         return -1;
       });

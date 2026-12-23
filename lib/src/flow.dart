@@ -54,13 +54,13 @@ extension type const Flow<T>._(Calculation<Stream<T>> _compute)
   /// data event in place of the error. If [attempt] itself throws, the new
   /// exception is forwarded as an error downstream.
   @throws
-  Flow<T> recover(Transformation<(Object, StackTrace?), T> attempt) => Flow(() {
+  Flow<T> recover(Transformation<Object, T> attempt) => Flow(() {
     return _compute().transform(
       StreamTransformer.fromHandlers(
         handleData: (data, sink) => sink.add(data),
-        handleError: (error, stackTrace, sink) {
+        handleError: (error, _, sink) {
           try {
-            sink.add(attempt((error, stackTrace)));
+            sink.add(attempt(error));
           } catch (e, st) {
             sink.addError(e, st);
           }

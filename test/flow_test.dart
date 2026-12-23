@@ -76,6 +76,13 @@ void main() {
         expect(await flow.collect().toList(), [-1]);
       });
 
+      test('passes the error to the callback', () async {
+        final flow = Flow<String>(
+          () => Stream.fromFuture(Future.error('err')),
+        ).recover((error) => 'recovered from $error');
+        expect(await flow.collect().toList(), ['recovered from err']);
+      });
+
       test('data events and recovery value all appear in order', () async {
         final controller = StreamController<int>();
         final flow = Flow.of(controller.stream).recover((_) => -1);

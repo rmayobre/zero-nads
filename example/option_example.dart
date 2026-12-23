@@ -63,4 +63,17 @@ void main() {
   // --- ToList ---
   print(Option(42).toList()); // [42]
   print(Option<int>(null).toList()); // []
+
+  // --- From a nullable value ---
+  print(_users[3].option().getOrNull()); // Carol
+
+  // --- Convert to Result / Either ---
+  final asResult = findUser(99).asResult(() => 'User not found');
+  print(asResult.isFailure); // true
+
+  final asEither = findUser(1).either(() => 'User not found');
+  print(asEither.right); // Alice
+
+  // --- somes: unwrap a list, dropping empty options ---
+  print([1, 99, 2].map(findUser).somes().toList()); // [Alice, Bob]
 }

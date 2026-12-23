@@ -36,5 +36,23 @@ void main() {
         expect(await task.run(), 42);
       });
     });
+
+    group('result', () {
+      test('completes with a success', () async {
+        expect((await Future.value(42).result()).getOrThrow(), 42);
+      });
+
+      test('completes with a failure that keeps the stack trace', () async {
+        final trace = StackTrace.fromString('original');
+        final result = await Future<int>.error('bad', trace).result();
+        try {
+          result.getOrThrow();
+          fail('should throw');
+        } on String catch (error, stackTrace) {
+          expect(error, 'bad');
+          expect(stackTrace.toString(), contains('original'));
+        }
+      });
+    });
   });
 }

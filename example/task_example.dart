@@ -27,10 +27,8 @@ void main() async {
   final upper = fetchUser(1).map((name) => name.toUpperCase());
   print(await upper.run()); // ALICE
 
-  // --- Nesting (capture the outcome of a Task in a Result) ---
-  final captured = fetchUser(
-    99,
-  ).map((name) => Result.success(name)).recover((e) => Result.failure(e));
+  // --- Attempt (capture the outcome of a Task in a Result) ---
+  final captured = fetchUser(99).attempt();
   print((await captured.run()).isFailure); // true
 
   // --- FlatMap (chain async operations) ---
@@ -48,6 +46,10 @@ void main() async {
   // --- Recover from errors ---
   final safe = fetchUser(99).recover((_) => 'Guest');
   print(await safe.run()); // Guest
+
+  // --- RecoverWith (fall back to another Task) ---
+  final fallback = fetchUser(99).recoverWith((_) => fetchUser(1));
+  print(await fallback.run()); // Alice
 
   // --- foldAsync (reduce to a single async value) ---
   final result = await fetchUser(1).foldAsync(
@@ -71,6 +73,10 @@ void main() async {
   // --- FutureExtensions: wrap a Future in a Task ---
   final futureTask = Future.value('from future').task();
   print(await futureTask.run()); // from future
+
+  // --- FutureExtensions: capture the outcome of a Future in a Result ---
+  final outcome = await fetchUser(99).run().result();
+  print(outcome.isFailure); // true
 
   // --- IterableTaskExtensions: flatten Task<Iterable> to Stream ---
   final items = Task(() async => ['a', 'b', 'c'] as Iterable<String>);
