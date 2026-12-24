@@ -18,7 +18,7 @@
 - `Future.result()`, `Task.attempt()`, and `Effect.attempt()`, which capture a thrown error in a `Result`.
 - `Task.recoverWith`, which runs another `Task` when the first one fails.
 - `Result.zip`, which combines two successes into a record.
-- `sequence()` and `partition()` on `Iterable<Result<T>>`, and `somes()` on `Iterable<Option<T>>`.
+- `combine()` and `partition()` on `Iterable<Result<T>>`, and `somes()` on `Iterable<Option<T>>`.
 - The wrapper types can now be nested in each other, such as `Task<Result<T>>`, `Result<Option<T>>`, and `Snapshot<Option<T>>`. `Option` still cannot be held by another `Option` or by an `Either`.
 - `Result`, `Task`, `Flow`, `Effect`, and `Snapshot` accept nullable and `void` types. `Result.either()` and `Result.asOption()` still need a non-nullable success type.
 

@@ -442,7 +442,7 @@ final values = options.somes(); // Iterable<T>
 
 ```dart
 // All or nothing: a success holding every value, or the first failure
-final all = results.sequence(); // Result<List<T>>
+final all = results.combine(); // Result<List<T>>
 
 // Keep both sides
 final (:successes, :failures) = results.partition(); // List<T>, List<Object>
