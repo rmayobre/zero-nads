@@ -80,9 +80,9 @@ void main() {
   final pair = lookupUser(1).zip(parseAge('25'));
   print(pair.getOrNull()); // (Alice, 25)
 
-  // --- Sequence (all or nothing) ---
-  print([1, 2].map(lookupUser).sequence().getOrNull()); // [Alice, Bob]
-  print([1, 99].map(lookupUser).sequence().isFailure); // true
+  // --- Aggregate (all or nothing) ---
+  print([1, 2].map(lookupUser).aggregate().getOrNull()); // [Alice, Bob]
+  print([1, 99].map(lookupUser).aggregate().isFailure); // true
 
   // --- Partition (keep both sides) ---
   final (:successes, :failures) = [1, 99, 2].map(lookupUser).partition();

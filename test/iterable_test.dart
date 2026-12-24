@@ -71,14 +71,14 @@ void main() {
   });
 
   group('IterableResultExtensions', () {
-    group('sequence', () {
+    group('aggregate', () {
       test('collects the values in order when all succeed', () {
         final results = [Result.success(1), Result.success(2)];
-        expect(results.sequence().getOrThrow(), [1, 2]);
+        expect(results.aggregate().getOrThrow(), [1, 2]);
       });
 
       test('is an empty success for an empty iterable', () {
-        expect(<Result<int>>[].sequence().getOrThrow(), isEmpty);
+        expect(<Result<int>>[].aggregate().getOrThrow(), isEmpty);
       });
 
       test('returns the first failure and stops there', () {
@@ -86,14 +86,14 @@ void main() {
         final result = [1, 2, 3].map((x) {
           visited.add(x);
           return x == 1 ? Result.success(x) : Result<int>.failure('bad $x');
-        }).sequence();
+        }).aggregate();
         expect(result.getOrThrow, throwsA('bad 2'));
         expect(visited, [1, 2]);
       });
 
       test('keeps null success values', () {
         final results = [Result<int?>.success(null), Result<int?>.success(1)];
-        expect(results.sequence().getOrThrow(), [null, 1]);
+        expect(results.aggregate().getOrThrow(), [null, 1]);
       });
     });
 

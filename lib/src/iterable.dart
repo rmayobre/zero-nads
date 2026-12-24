@@ -32,7 +32,7 @@ extension IterableResultExtensions<T> on Iterable<Result<T>> {
   ///
   /// The first failure is forwarded unchanged, and the elements after it are
   /// not visited. An empty iterable is a success holding an empty list.
-  Result<List<T>> sequence() {
+  Result<List<T>> aggregate() {
     final values = <T>[];
     for (final result in this) {
       if (result.isFailure) return result.map((_) => values);
