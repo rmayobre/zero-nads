@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Project
 
-`zero_nads` is a Dart 3.x (SDK `^3.11.0`) functional programming library built on **extension types** — zero-cost wrappers providing `Option`, `Either`, `Result`, `Task`, `Flow`, `Effect`, and `Snapshot`, plus precondition helpers and `Stream`/`Iterable`/`Future` extensions. The only runtime dependency is `meta`.
+`zero_nads` is a Dart 3.x (SDK `^3.11.0`) functional programming library built on **extension types** — zero-cost wrappers providing `Option`, `Either`, `Result`, `Sequence`, `Task`, `Flow`, `Effect`, and `Snapshot`, plus precondition helpers and `Stream`/`Iterable`/`Future` extensions. The only runtime dependency is `meta`.
 
 ## Commands
 
@@ -22,7 +22,7 @@ Run `dart analyze` and `dart test` before considering a change done.
 ## Layout
 
 - `lib/zero_nads.dart` — the single public entry point; only re-exports files from `lib/src/`. Add an `export` here for any new public file. Do **not** export `lib/src/internal/`.
-- `lib/src/<type>.dart` — one file per type or extension group (`option.dart`, `either.dart`, `result.dart`, `task.dart`, `flow.dart`, `effect.dart`, `snapshot.dart`, `preconditions.dart`, and extensions in `future.dart`, `stream.dart`, `iterable.dart`).
+- `lib/src/<type>.dart` — one file per type or extension group (`option.dart`, `either.dart`, `result.dart`, `sequence.dart`, `task.dart`, `flow.dart`, `effect.dart`, `snapshot.dart`, `preconditions.dart`, and extensions in `future.dart`, `stream.dart`, `iterable.dart`).
 - `lib/src/inline.dart` — shared inline helpers.
 - `lib/src/internal/` — `@internal` annotations/typedefs/constants (`eager`, `lazy`, `throws`, `Calculation`, `Predicate`, `Reducer`, `Transformation`, `Callable`, message constants).
 - `test/<name>_test.dart` — one test file per source file, importing `package:zero_nads/zero_nads.dart`.
@@ -31,7 +31,7 @@ Run `dart analyze` and `dart test` before considering a change done.
 ## Conventions
 
 - **Zero cost**: types are `extension type`s wrapping a single value. Don't add classes or extra allocations that defeat this.
-- **Eager vs. lazy**: annotate extension types with `@eager` (holds a concrete value, e.g. `Option`) or `@lazy` (wraps a deferred computation, e.g. `Task`, `Effect`, `Flow`). Lazy types must not execute anything until explicitly forced (`.run()`, `.collect()`).
+- **Eager vs. lazy**: annotate extension types with `@eager` (holds a concrete value, e.g. `Option`) or `@lazy` (wraps a deferred computation, e.g. `Task`, `Effect`, `Flow`, `Sequence`). Lazy types must not execute anything until explicitly forced (`.run()`, `.collect()`, or iterating a `Sequence`).
 - **`@throws`**: annotate any function that can throw (directly or via a callback it invokes) and document what can be thrown in its doc comment.
 - Use the shared typedefs from `internal/typedefs.dart` for function parameters rather than inline function types.
 - Use preconditions (`check`, `require`, `checkNotNull`, …) from `preconditions.dart` and the message constants in `internal/constants.dart` for guard clauses.

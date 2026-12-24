@@ -23,6 +23,22 @@ void main() {
         expect(iterated, isTrue);
       });
     });
+
+    group('attempt', () {
+      test('captures each outcome in order', () {
+        final results = ['1', 'x', '3'].attempt(int.parse).toList();
+        expect(results.map((r) => r.getOrNull()), [1, null, 3]);
+        expect(results[1].getOrThrow, throwsFormatException);
+      });
+
+      test('is lazy — does not call the function until iterated', () {
+        var called = false;
+        final sequence = [1].attempt((x) => called = true);
+        expect(called, isFalse);
+        expect(sequence.single.isSuccess, isTrue);
+        expect(called, isTrue);
+      });
+    });
   });
 
   group('IterableOptionTransformer', () {

@@ -1,11 +1,21 @@
 import 'flow.dart';
+import 'internal/typedefs.dart';
 import 'option.dart';
 import 'result.dart';
+import 'sequence.dart';
 
 /// Extensions on [Iterable] for converting to zero-nads types.
 extension IterableExtensions<T> on Iterable<T> {
   /// Wraps this [Iterable] in a lazy [Flow] that emits its elements in order.
   Flow<T> flow() => Flow.fromIterable(this);
+
+  /// Lazily applies [transform] to each element, capturing each outcome in a
+  /// [Sequence].
+  ///
+  /// If [transform] throws, the error becomes a failure of that element and the
+  /// iteration carries on.
+  Sequence<R> attempt<R>(Transformation<T, R> transform) =>
+      Sequence.fromIterable(this).map(transform);
 }
 
 /// Extensions on an [Iterable] of nullable elements.

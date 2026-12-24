@@ -1,3 +1,10 @@
+## 0.3.0
+
+### Added
+
+- `Sequence<T>`, a lazy `Iterable<Result<T>>` in which each element succeeds or fails on its own. An error thrown by a callback becomes a failure of that element, so it does not stop the iteration.
+- `attempt()` on `Iterable<T>`, which applies a function that may throw to each element and returns a `Sequence`.
+
 ## 0.2.0
 
 ### Breaking changes
