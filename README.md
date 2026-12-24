@@ -214,6 +214,7 @@ final task   = parsed.asTask();   // Task<T>
 final ages     = ['25', 'abc', '40'].attempt(int.parse); // success, failure, success
 final existing = Sequence(listOfResults);                // from any Iterable<Result<T>>
 final values   = Sequence.fromIterable([1, 2, 3]);       // every element is a success
+final squares  = Sequence.generate(5, (i) => i * i);      // 0, 1, 4, 9, 16 (a throw is a failure)
 
 // Transform the successes (still lazy; failures pass through)
 final next     = ages.map((n) => n + 1);
@@ -225,6 +226,7 @@ final users    = ages.flatMap((n) => [findByAge(n)]); // when findByAge returns 
 final recovered     = ages.recover((error) => 0);
 final recoveredWith = ages.recoverWith((error) => Result.success(-1));
 final mappedError   = ages.mapFailure((e) => MyError('wrapped: $e'));
+final successesOnly = ages.ignoreFailures(); // drops them; still a Sequence<int>
 
 // Limit / skip (failures count as elements)
 final first2 = ages.take(2);

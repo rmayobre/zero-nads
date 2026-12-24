@@ -33,6 +33,19 @@ extension type const Sequence<T>._(Iterable<Result<T>> _results)
   factory Sequence.fromIterable(Iterable<T> values) =>
       Sequence(values.map(Result.success));
 
+  /// Creates a [Sequence] of [length] elements, calling [generator] with each
+  /// index from `0` to `length - 1`.
+  ///
+  /// [generator] is called lazily, as each element is iterated. If it throws,
+  /// the error is captured as a failure of that element.
+  factory Sequence.generate(int length, Transformation<int, T> generator) =>
+      Sequence(
+        Iterable.generate(
+          length,
+          (index) => Result.run(() => generator(index)),
+        ),
+      );
+
   //
   // Transformers
   //
@@ -73,6 +86,13 @@ extension type const Sequence<T>._(Iterable<Result<T>> _results)
   /// failure of that element.
   Sequence<T> filter(Predicate<T> predicate) =>
       flatMap((value) => [if (predicate(value)) Result.success(value)]);
+
+  /// Drops the failures, keeping only the successes.
+  ///
+  /// Only failures from earlier steps are dropped. A step chained after this
+  /// one can still add new failures.
+  Sequence<T> ignoreFailures() =>
+      Sequence(_results.where((result) => result.isSuccess));
 
   /// Converts each failure into a success by applying [transform] to the error.
   ///

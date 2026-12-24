@@ -29,6 +29,9 @@ void main() {
   print(users.length); // 3
   print(numbers.combine().getOrNull()); // [1, 2, 3]
 
+  final generated = Sequence.generate(4, (i) => 12 ~/ i); // 12 ~/ 0 throws
+  print(generated.length); // 4
+
   // --- Map (successes only) ---
   final greetings = users.map((name) => 'Hello, $name!');
   print(greetings.partition().successes); // [Hello, Alice!, Hello, Bob!]
@@ -46,6 +49,9 @@ void main() {
   // --- Filter (keeps failures) ---
   final adults = ages.filter((age) => age >= 30);
   print(adults.length); // 2 (the failure and 40)
+
+  // --- IgnoreFailures (keeps successes) ---
+  print(generated.ignoreFailures().combine().getOrNull()); // [12, 6, 4]
 
   // --- Recover ---
   print(users.recover((_) => 'Guest').combine().getOrNull());

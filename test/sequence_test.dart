@@ -22,6 +22,30 @@ void main() {
         expect(outcomes(Sequence.fromIterable([1, null])), [1, null]);
       });
 
+      test('generate creates each element from its index', () {
+        expect(outcomes(Sequence.generate(3, (i) => i * 10)), [0, 10, 20]);
+        expect(Sequence.generate(0, (i) => i), isEmpty);
+      });
+
+      test('generate captures errors', () {
+        final sequence = Sequence<int>.generate(
+          3,
+          (i) => i == 1 ? throw 'bad $i' : i,
+        );
+        expect(outcomes(sequence), [0, '!bad 1', 2]);
+      });
+
+      test('generate is lazy', () {
+        final indexes = <int>[];
+        final sequence = Sequence.generate(5, (i) {
+          indexes.add(i);
+          return i;
+        });
+        expect(indexes, isEmpty);
+        expect(outcomes(sequence.take(2)), [0, 1]);
+        expect(indexes, [0, 1]);
+      });
+
       test('can be empty', () {
         expect(Sequence<int>([]), isEmpty);
       });
@@ -193,6 +217,26 @@ void main() {
       test('captures errors', () {
         final sequence = mixed().filter((x) => x == 1 ? throw 'oops' : true);
         expect(outcomes(sequence), ['!oops', '!bad', 3]);
+      });
+    });
+
+    group('ignoreFailures', () {
+      test('keeps only the successes, in order', () {
+        expect(outcomes(mixed().ignoreFailures()), [1, 3]);
+      });
+
+      test('is empty when every element failed', () {
+        expect(
+          Sequence([Result<int>.failure('bad')]).ignoreFailures(),
+          isEmpty,
+        );
+      });
+
+      test('keeps failures added by later steps', () {
+        final sequence = mixed().ignoreFailures().map(
+          (x) => x == 3 ? throw 'late' : x,
+        );
+        expect(outcomes(sequence), [1, '!late']);
       });
     });
 
