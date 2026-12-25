@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'flow.dart';
 import 'internal/typedefs.dart';
 import 'option.dart';
@@ -14,8 +16,25 @@ extension IterableExtensions<T> on Iterable<T> {
   ///
   /// If [transform] throws, the error becomes a failure of that element and the
   /// iteration carries on.
+  ///
+  /// Errors from an asynchronous [transform] are not captured, because its
+  /// [Future] fails after this returns. Use [attemptAsync] for those.
   Sequence<R> attempt<R>(Transformation<T, R> transform) =>
       Sequence.fromIterable(this).map(transform);
+
+  /// Applies [transform], which may return a [Future], to each element,
+  /// capturing each outcome in a [Result].
+  ///
+  /// Nothing runs until the returned [Flow] is collected. Elements are then
+  /// processed one at a time, in order. If [transform] throws or its [Future]
+  /// fails, the error becomes a failure of that element and the [Flow] carries
+  /// on.
+  Flow<Result<R>> attemptAsync<R>(Transformation<T, FutureOr<R>> transform) =>
+      Flow(() async* {
+        for (final element in this) {
+          yield await Result.runAsync(() => transform(element));
+        }
+      });
 }
 
 /// Extensions on an [Iterable] of nullable elements.

@@ -13,7 +13,12 @@ Result<String> lookupUser(int id) {
       : Result.failure('User $id not found');
 }
 
-void main() {
+Future<String> fetchUser(int id) async {
+  await Future.delayed(Duration(milliseconds: 10)); // simulated network
+  return lookupUser(id).getOrThrow();
+}
+
+void main() async {
   // --- One bad element does not stop the loop ---
   final ages = ['25', 'abc', '40'].attempt(parseAge);
   for (final age in ages) {
@@ -79,4 +84,20 @@ void main() {
 
   // --- Combine (all or nothing) ---
   print(results.combine().isFailure); // true
+
+  // --- Async versions (return a Flow of Results) ---
+  await for (final user in [1, 99, 2].attemptAsync(fetchUser).collect()) {
+    print(user.getOrDefault('Unknown'));
+  }
+  // Alice
+  // Unknown
+  // Bob
+
+  final fetched = Sequence.generateAsync(3, fetchUser); // 0 is not a user
+  final loaded = Sequence(await fetched.collect().toList());
+  print(loaded.ignoreFailures().combine().getOrNull()); // [Alice, Bob]
+
+  final running = Sequence.fromIterableAsync([fetchUser(1), fetchUser(99)]);
+  print((await running.collect().toList()).partition().failures);
+  // [User 99 not found]
 }

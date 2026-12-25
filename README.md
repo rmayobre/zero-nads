@@ -247,6 +247,25 @@ final all = ages.combine(); // Result<List<int>>, the first failure wins
 final (:successes, :failures) = ages.partition();
 ```
 
+#### Async versions
+
+An `Iterable` can't wait for a `Future`, so an async callback passed to `attempt` gives you a `Sequence<Future<T>>` whose errors aren't captured. The async versions accept `FutureOr` and return a lazy `Flow<Result<T>>` instead. They process one element at a time, and a failed `Future` becomes a failure of that element.
+
+```dart
+final users   = [1, 2, 3].attemptAsync(fetchUser);           // Flow<Result<User>>
+final pages   = Sequence.generateAsync(5, (i) => fetchPage(i));
+final pending = Sequence.fromIterableAsync([futureA, futureB]); // already running
+
+await for (final user in users.collect()) {
+  print(user.isSuccess);
+}
+
+// Wait for everything, then carry on with a Sequence
+final loaded = Sequence(await users.collect().toList());
+```
+
+#### Good to know
+
 - **Callbacks run on every iteration**, as with any lazy `Iterable`. Call `.toList()` to run them once and keep the results.
 - **Members inherited from `Iterable`** (`where`, `fold`, `expand`, ...) receive the whole `Result`. `map` does too once the `Sequence` is assigned to an `Iterable<Result<T>>`, because extension type members are chosen by the static type.
 - **Only errors from callbacks are captured.** If the source iterable itself throws, such as a `sync*` generator, the error propagates and the loop ends.
@@ -474,6 +493,9 @@ final flow = myList.flow();
 
 // Apply a function that may throw to each element, capturing each outcome
 final ages = rawAges.attempt(int.parse); // Sequence<int>
+
+// The same for an async function
+final users = ids.attemptAsync(fetchUser); // Flow<Result<User>>
 ```
 
 #### `Iterable<T?>` extensions

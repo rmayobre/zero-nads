@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'flow.dart';
 import 'internal/lazy.dart';
 import 'internal/typedefs.dart';
+import 'iterable.dart';
 import 'result.dart';
 
 /// A lazy [Iterable] of [Result]s, where each element succeeds or fails on its
@@ -45,6 +49,42 @@ extension type const Sequence<T>._(Iterable<Result<T>> _results)
           (index) => Result.run(() => generator(index)),
         ),
       );
+
+  //
+  // Async
+  //
+
+  /// Asynchronous version of [Sequence.generate], for a [generator] that may
+  /// return a [Future].
+  ///
+  /// Returns a [Flow], because an [Iterable] cannot wait for a [Future].
+  /// Nothing runs until it is collected. [generator] is then called for one
+  /// index at a time, after the previous element completes. If it throws or its
+  /// [Future] fails, the error is captured as a failure of that element.
+  static Flow<Result<T>> generateAsync<T>(
+    int length,
+    Transformation<int, FutureOr<T>> generator,
+  ) => Iterable<int>.generate(length).attemptAsync(generator);
+
+  /// Asynchronous version of [Sequence.fromIterable], for [values] that may be
+  /// [Future]s.
+  ///
+  /// Returns a [Flow] that awaits the values in order, because an [Iterable]
+  /// cannot wait for a [Future]. A [Future] that fails becomes a failure of that
+  /// element.
+  ///
+  /// Futures held in a [List] or [Set] are already running, so one can fail
+  /// before its turn. Those errors are kept for the [Flow] instead of being
+  /// reported as unhandled, even if the [Flow] is never collected. For other
+  /// iterables, create each [Future] on demand, as `ids.map(fetch)` does.
+  static Flow<Result<T>> fromIterableAsync<T>(Iterable<FutureOr<T>> values) {
+    if (values is List || values is Set) {
+      for (final value in values) {
+        if (value is Future<T>) value.ignore();
+      }
+    }
+    return values.attemptAsync((value) => value);
+  }
 
   //
   // Transformers

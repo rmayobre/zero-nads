@@ -33,6 +33,9 @@ extension type const Result<T>._(_ResultData<T> _data) implements Object {
   ///
   /// If [compute] throws, the error and current stack trace are captured in a
   /// [Result.failure] instead of propagating.
+  ///
+  /// Errors from an asynchronous [compute] are not captured, because its
+  /// [Future] fails after this returns. Use [runAsync] for those.
   factory Result.run(Calculation<T> compute) {
     try {
       return Result.success(compute());

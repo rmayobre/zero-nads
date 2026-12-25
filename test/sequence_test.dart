@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
 import 'package:zero_nads/zero_nads.dart';
 
@@ -48,6 +50,78 @@ void main() {
 
       test('can be empty', () {
         expect(Sequence<int>([]), isEmpty);
+      });
+    });
+
+    group('generateAsync', () {
+      test('captures thrown errors and failed futures', () async {
+        final Flow<Result<int>> flow = Sequence.generateAsync(4, (i) {
+          if (i == 1) throw 'sync';
+          if (i == 2) return Future.error('async');
+          return i == 0 ? i : Future.value(i);
+        });
+        expect(outcomes(await flow.collect().toList()), [
+          0,
+          '!sync',
+          '!async',
+          3,
+        ]);
+      });
+
+      test('is lazy, runs one at a time, and can be collected again', () async {
+        final log = <String>[];
+        final flow = Sequence.generateAsync(5, (i) async {
+          log.add('start $i');
+          await Future<void>.delayed(Duration.zero);
+          log.add('end $i');
+          return i;
+        }).take(2);
+        await Future<void>.delayed(Duration.zero);
+        expect(log, isEmpty);
+        expect(outcomes(await flow.collect().toList()), [0, 1]);
+        expect(log.take(4), ['start 0', 'end 0', 'start 1', 'end 1']);
+        expect(outcomes(await flow.collect().toList()), [0, 1]);
+      });
+    });
+
+    group('fromIterableAsync', () {
+      test('accepts values and futures, keeping their order', () async {
+        final slow = Future.delayed(Duration(milliseconds: 5), () => 1);
+        final flow = Sequence.fromIterableAsync<int>([
+          slow,
+          2,
+          Future.error('bad'),
+          Future.value(4),
+        ]);
+        expect(outcomes(await flow.collect().toList()), [1, 2, '!bad', 4]);
+      });
+
+      test('a future failing before its turn is not unhandled', () async {
+        final unhandled = <Object>[];
+        final done = Completer<List<Object?>>();
+        runZonedGuarded(() async {
+          final flow = Sequence.fromIterableAsync([
+            Future.delayed(Duration(milliseconds: 20), () => 1),
+            Future<int>.error('early'),
+          ]);
+          await Future<void>.delayed(Duration(milliseconds: 5));
+          done.complete(outcomes(await flow.collect().toList()));
+        }, (error, _) => unhandled.add(error));
+        expect(await done.future, [1, '!early']);
+        expect(unhandled, isEmpty);
+      });
+
+      test('does not iterate a lazy iterable until collected', () async {
+        var created = 0;
+        final flow = Sequence.fromIterableAsync(
+          [1, 2, 3].map((x) async {
+            created++;
+            return x;
+          }),
+        );
+        expect(created, 0);
+        expect(outcomes(await flow.collect().toList()), [1, 2, 3]);
+        expect(created, 3);
       });
     });
 

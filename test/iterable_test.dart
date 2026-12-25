@@ -39,6 +39,35 @@ void main() {
         expect(called, isTrue);
       });
     });
+
+    group('attemptAsync', () {
+      Future<int> parse(String raw) async => int.parse(raw);
+
+      test('captures failed futures and carries on', () async {
+        final Flow<Result<int>> flow = ['1', 'x', '3'].attemptAsync(parse);
+        final results = await flow.collect().toList();
+        expect(results.map((r) => r.getOrNull()), [1, null, 3]);
+        expect(results[1].getOrThrow, throwsFormatException);
+      });
+
+      test('accepts a synchronous function', () async {
+        final flow = ['1', 'x'].attemptAsync(int.parse);
+        final results = await flow.collect().toList();
+        expect(results.map((r) => r.isSuccess), [true, false]);
+      });
+
+      test('errors thrown by the source end the stream', () {
+        Iterable<int> broken() sync* {
+          yield 1;
+          throw 'broken source';
+        }
+
+        expect(
+          broken().attemptAsync((x) => x).collect().map((r) => r.getOrNull()),
+          emitsInOrder([1, emitsError('broken source'), emitsDone]),
+        );
+      });
+    });
   });
 
   group('IterableOptionTransformer', () {
