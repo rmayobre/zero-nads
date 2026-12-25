@@ -2,21 +2,22 @@
 
 A Dart 3.x functional programming library built on **extension types** — compile-time wrappers that add monadic abstractions without allocating a wrapper object.
 
-Provides `Option`, `Either`, `Result`, `Task`, `Flow`, `Effect`, and `Snapshot`, plus precondition helpers and stream/iterable/future extensions.
+Provides `Option`, `Either`, `Result`, `Sequence`, `Task`, `Flow`, `Effect`, and `Snapshot`, plus precondition helpers and stream/iterable/future extensions.
 
 ## Features
 
 - **`Option<T>`** — represent presence or absence of a value without nullable `T?` leaking everywhere
 - **`Either<L, R>`** — hold one of two distinct values (e.g. error on the left, result on the right)
 - **`Result<T>`** — success or failure, with optional `StackTrace` preservation
+- **`Sequence<T>`** — lazy iterable of `Result`s; one failed element doesn't stop the loop
 - **`Task<T>`** — lazy asynchronous computation; nothing runs until you call `.run()`
 - **`Flow<T>`** — lazy asynchronous stream; nothing is subscribed until you call `.collect()`
 - **`Effect<T>`** — lazy synchronous computation
 - **`Snapshot<T>`** — reactive mutable state backed by a broadcast `Stream`
 - **Preconditions** — `check`, `require`, `checkNotNull`, etc. for guard clauses
-- **Extensions** — `.flow()` on `Stream` and `Iterable`, `.task()` and `.result()` on `Future`, `.option()` on `T?`, and helpers for iterables of nullable, `Option`, and `Result` values
+- **Extensions** — `.flow()` on `Stream` and `Iterable`, `.attempt()` on `Iterable`, `.task()` and `.result()` on `Future`, `.option()` on `T?`, and helpers for iterables of nullable, `Option`, and `Result` values
 
-All types are extension types, so the wrapper itself is never allocated. The value being wrapped still is: `Either` and `Result` hold a record, `Snapshot` holds a state object with a stream controller, and `Task`, `Flow`, and `Effect` hold a closure. `Option` holds the bare `T?`.
+All types are extension types, so the wrapper itself is never allocated. The value being wrapped still is: `Either` and `Result` hold a record, `Snapshot` holds a state object with a stream controller, `Sequence` holds an `Iterable`, and `Task`, `Flow`, and `Effect` hold a closure. `Option` holds the bare `T?`.
 
 ## Getting started
 
@@ -24,7 +25,7 @@ Add the package to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  zero_nads: ^0.2.0
+  zero_nads: ^0.3.0
 ```
 
 Then import:
@@ -201,6 +202,73 @@ final option = parsed.asOption(); // Option<T>
 final future = parsed.asFuture(); // Future<T>  (throws on failure)
 final task   = parsed.asTask();   // Task<T>
 ```
+
+---
+
+### Sequence\<T\>
+
+`Sequence<T>` is a lazy `Iterable<Result<T>>`. Each element succeeds or fails on its own: when a callback throws, that element becomes a failure and the loop carries on.
+
+```dart
+// Construction
+final ages     = ['25', 'abc', '40'].attempt(int.parse); // success, failure, success
+final existing = Sequence(listOfResults);                // from any Iterable<Result<T>>
+final values   = Sequence.fromIterable([1, 2, 3]);       // every element is a success
+final squares  = Sequence.generate(5, (i) => i * i);      // 0, 1, 4, 9, 16 (a throw is a failure)
+
+// Transform the successes (still lazy; failures pass through)
+final next     = ages.map((n) => n + 1);
+final adults   = ages.filter((n) => n >= 18);
+final expanded = ages.flatMap((n) => [n, n * 10].attempt(checkAge));
+final users    = ages.flatMap((n) => [findByAge(n)]); // when findByAge returns a Result
+
+// Handle the failures
+final recovered     = ages.recover((error) => 0);
+final recoveredWith = ages.recoverWith((error) => Result.success(-1));
+final mappedError   = ages.mapFailure((e) => MyError('wrapped: $e'));
+final successesOnly = ages.ignoreFailures(); // drops them; still a Sequence<int>
+
+// Limit / skip (failures count as elements)
+final first2 = ages.take(2);
+final skip1  = ages.drop(1);
+
+// Side effects (lazy)
+final logged = ages
+  .onSuccess((n) => print('parsed: $n'))
+  .onFailure((e) => print('error: $e'));
+
+// Iterate: each element is a Result<int>
+for (final age in ages) {
+  print(age.getOrDefault(0));
+}
+
+// Collapse
+final all = ages.combine(); // Result<List<int>>, the first failure wins
+final (:successes, :failures) = ages.partition();
+```
+
+#### Async versions
+
+An `Iterable` can't wait for a `Future`, so an async callback passed to `attempt` gives you a `Sequence<Future<T>>` whose errors aren't captured. The async versions accept `FutureOr` and return a lazy `Flow<Result<T>>` instead. They process one element at a time, and a failed `Future` becomes a failure of that element.
+
+```dart
+final users   = [1, 2, 3].attemptAsync(fetchUser);           // Flow<Result<User>>
+final pages   = Sequence.generateAsync(5, (i) => fetchPage(i));
+final pending = Sequence.fromIterableAsync([futureA, futureB]); // already running
+
+await for (final user in users.collect()) {
+  print(user.isSuccess);
+}
+
+// Wait for everything, then carry on with a Sequence
+final loaded = Sequence(await users.collect().toList());
+```
+
+#### Good to know
+
+- **Callbacks run on every iteration**, as with any lazy `Iterable`. Call `.toList()` to run them once and keep the results.
+- **Members inherited from `Iterable`** (`where`, `fold`, `expand`, ...) receive the whole `Result`. `map` does too once the `Sequence` is assigned to an `Iterable<Result<T>>`, because extension type members are chosen by the static type.
+- **Only errors from callbacks are captured.** If the source iterable itself throws, such as a `sync*` generator, the error propagates and the loop ends.
 
 ---
 
@@ -422,6 +490,12 @@ final strings = mixedStream.whereType<String>();
 ```dart
 // Convert an Iterable<T> to a lazy Flow<T>
 final flow = myList.flow();
+
+// Apply a function that may throw to each element, capturing each outcome
+final ages = rawAges.attempt(int.parse); // Sequence<int>
+
+// The same for an async function
+final users = ids.attemptAsync(fetchUser); // Flow<Result<User>>
 ```
 
 #### `Iterable<T?>` extensions
@@ -480,6 +554,7 @@ Standalone examples for each type are in the [`example/`](example/) directory:
 |---|---|
 | [`option_example.dart`](example/option_example.dart) | `Option<T>` |
 | [`result_example.dart`](example/result_example.dart) | `Result<T>` |
+| [`sequence_example.dart`](example/sequence_example.dart) | `Sequence<T>` |
 | [`either_example.dart`](example/either_example.dart) | `Either<L, R>` |
 | [`task_example.dart`](example/task_example.dart) | `Task<T>` |
 | [`effect_example.dart`](example/effect_example.dart) | `Effect<T>` |
@@ -493,7 +568,7 @@ Standalone examples for each type are in the [`example/`](example/) directory:
 
 - **Zero-cost wrappers** — all types are Dart 3 extension types; the wrapper itself has no heap allocation, though the record, closure, or state object it wraps does.
 - **Nesting** — the types can hold each other, such as `Task<Result<T>>` or `Snapshot<Option<T>>`. The exception is `Option`, which is a bare `T?`, so it cannot be held by another `Option` or by an `Either`.
-- **No shared interface** — extension types cannot implement interfaces, so `Option`, `Either`, `Result`, `Task`, `Flow`, and `Effect` are self-contained. There is no common `Monad` supertype.
+- **No shared interface** — extension types cannot implement ordinary interfaces, so `Option`, `Either`, `Result`, `Task`, `Flow`, and `Effect` are self-contained, and there is no common `Monad` supertype. `Sequence` is a subtype of the `Iterable` it wraps, so it works anywhere an `Iterable<Result<T>>` does.
 - **Lazy by default for async** — `Task` and `Flow` do nothing until executed. This makes them composable without side effects.
 - **Error transparency** — `Result.getOrThrow()` re-throws the original exception with the original `StackTrace`, preserving full context.
 

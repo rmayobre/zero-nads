@@ -23,6 +23,51 @@ void main() {
         expect(iterated, isTrue);
       });
     });
+
+    group('attempt', () {
+      test('captures each outcome in order', () {
+        final results = ['1', 'x', '3'].attempt(int.parse).toList();
+        expect(results.map((r) => r.getOrNull()), [1, null, 3]);
+        expect(results[1].getOrThrow, throwsFormatException);
+      });
+
+      test('is lazy — does not call the function until iterated', () {
+        var called = false;
+        final sequence = [1].attempt((x) => called = true);
+        expect(called, isFalse);
+        expect(sequence.single.isSuccess, isTrue);
+        expect(called, isTrue);
+      });
+    });
+
+    group('attemptAsync', () {
+      Future<int> parse(String raw) async => int.parse(raw);
+
+      test('captures failed futures and carries on', () async {
+        final Flow<Result<int>> flow = ['1', 'x', '3'].attemptAsync(parse);
+        final results = await flow.collect().toList();
+        expect(results.map((r) => r.getOrNull()), [1, null, 3]);
+        expect(results[1].getOrThrow, throwsFormatException);
+      });
+
+      test('accepts a synchronous function', () async {
+        final flow = ['1', 'x'].attemptAsync(int.parse);
+        final results = await flow.collect().toList();
+        expect(results.map((r) => r.isSuccess), [true, false]);
+      });
+
+      test('errors thrown by the source end the stream', () {
+        Iterable<int> broken() sync* {
+          yield 1;
+          throw 'broken source';
+        }
+
+        expect(
+          broken().attemptAsync((x) => x).collect().map((r) => r.getOrNull()),
+          emitsInOrder([1, emitsError('broken source'), emitsDone]),
+        );
+      });
+    });
   });
 
   group('IterableOptionTransformer', () {
